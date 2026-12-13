@@ -14,11 +14,8 @@ import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -57,10 +54,13 @@ fun GameScreen(url: String) {
     }
 
     Box(
+        // No inset padding here: the game fills the whole screen, under the camera
+        // cutout too. The web view gets the cutout insets (see MainActivity), so a
+        // game that uses viewport-fit=cover and env(safe-area-inset-*) can keep its
+        // own controls clear of the camera.
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
-            .windowInsetsPadding(WindowInsets.displayCutout),
+            .background(Color.Black),
     ) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),

@@ -31,7 +31,8 @@ From a terminal with the Android SDK installed: `./gradlew assembleDebug`
       "id": "2048",
       "title": "2048",
       "url": "https://play2048.co/",
-      "description": "Optional line shown under the title"
+      "description": "Optional line shown under the title",
+      "image": "https://example.com/2048-cover.jpg"
     }
   ]
 }
@@ -40,9 +41,11 @@ From a terminal with the Android SDK installed: `./gradlew assembleDebug`
 - `id`: unique, stable id for the game.
 - `title`: text on the button.
 - `url`: the page to open (`http` or `https`; other entries are skipped).
-- `description`: optional subtitle.
+- `description`: optional subtitle, shown when there is no image.
+- `image`: optional cover image, shown as the game's button (16:9 works best). If it's
+  missing or can't load, the button shows the title and description instead.
 
-Extra fields are ignored, so you can add things like `thumbnail` or `orientation` to the JSON
+Extra fields are ignored, so you can add things like `orientation` to the JSON
 before the app uses them.
 
 ## How it behaves
@@ -78,7 +81,11 @@ The `docs/` folder is the GitHub Pages site: a landing page that lists the games
 branch's `/docs` folder, the list is served at
 `https://creativedrewy.github.io/FamilyGames/games.json`, which is the address the app reads.
 
-Each game lives in its own folder, `docs/games/<id>/index.html`, and is served at
+Each game lives in its own folder, `docs/games/<id>/index.html`, with its cover image
+next to it as `docs/games/<id>/cover.jpg` (1280x720), and is served at
 `https://creativedrewy.github.io/FamilyGames/games/<id>/`. To add a game, drop its HTML
-file in a new folder and add an entry to `docs/games.json` (and to
+file and cover in a new folder and add an entry to `docs/games.json` (and to
 `app/src/main/assets/games.json`, the list the app falls back to when offline).
+
+The covers were made from headless-browser screenshots of each game; the scripts are in
+`tools/covers/`.

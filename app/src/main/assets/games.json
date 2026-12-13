@@ -5,13 +5,15 @@
       "id": "prism-breaker",
       "title": "Prism Breaker",
       "url": "https://creativedrewy.github.io/FamilyGames/games/prism-breaker/",
-      "description": "Smash the bricks with a bouncing ball in 3D"
+      "description": "Smash the bricks with a bouncing ball in 3D",
+      "image": "https://creativedrewy.github.io/FamilyGames/games/prism-breaker/cover.jpg"
     },
     {
       "id": "marble-groove",
       "title": "Marble Groove",
       "url": "https://creativedrewy.github.io/FamilyGames/games/marble-groove/",
-      "description": "Slide the tiles to build a track for the marble"
+      "description": "Slide the tiles to build a track for the marble",
+      "image": "https://creativedrewy.github.io/FamilyGames/games/marble-groove/cover.jpg"
     }
   ]
 }
