@@ -16,11 +16,10 @@ From a terminal with the Android SDK installed: `./gradlew assembleDebug`
 
 ## Change the game list
 
-- **Bundled list:** edit `app/src/main/assets/games.json`.
-- **Remote list (later):** set `REMOTE_CATALOG_URL` in
-  `app/src/main/java/com/example/gamelauncher/data/CatalogConfig.kt` to the raw URL of the
-  JSON your games repository publishes (for example a GitHub "raw" link). The app fetches it
-  at launch and falls back to the bundled file if the request fails.
+- **Live list:** edit `docs/games.json` and push. The app fetches it from
+  `https://creativedrewy.github.io/FamilyGames/games.json` at launch (set in
+  `REMOTE_CATALOG_URL` in `app/src/main/java/com/example/gamelauncher/data/CatalogConfig.kt`).
+- **Bundled list:** `app/src/main/assets/games.json`, used when the app can't reach the site.
 
 ### JSON format
 
@@ -77,8 +76,7 @@ minSdk 24 (Android 7.0), targetSdk and compileSdk 35. Package `com.example.gamel
 The `docs/` folder is the GitHub Pages site: a landing page that lists the games, and
 `docs/games.json`, the same format the app reads. With Pages set to deploy from the `main`
 branch's `/docs` folder, the list is served at
-`https://creativedrewy.github.io/FamilyGames/games.json`. Put that address in
-`REMOTE_CATALOG_URL` to have the app read the list from the site.
+`https://creativedrewy.github.io/FamilyGames/games.json`, which is the address the app reads.
 
 Each game lives in its own folder, `docs/games/<id>/index.html`, and is served at
 `https://creativedrewy.github.io/FamilyGames/games/<id>/`. To add a game, drop its HTML
