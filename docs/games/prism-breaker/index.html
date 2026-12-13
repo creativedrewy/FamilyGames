@@ -1,0 +1,2357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#05030c" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>PRISM BREAKER</title>
+<style>
+  :root { --neon: #00e5ff; --pink: #ff3df0; --gold: #ffb627; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #05030c; overflow: hidden; overscroll-behavior: none; }
+  body {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace;
+    color: #e8f6ff; user-select: none; -webkit-user-select: none; touch-action: none;
+  }
+  #c { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; }
+  .hidden { display: none !important; }
+
+  /* HUD */
+  #hud {
+    position: fixed; left: 0; right: 0; top: 0; pointer-events: none;
+    padding: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 12px) 0 calc(env(safe-area-inset-left) + 12px);
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 8px;
+    text-shadow: 0 0 8px rgba(0, 229, 255, .8);
+  }
+  .stat { display: flex; flex-direction: column; line-height: 1.05; }
+  .stat .lbl { font-size: 10px; letter-spacing: .3em; color: var(--pink); text-shadow: 0 0 8px rgba(255, 61, 240, .8); }
+  .stat .val { font-size: clamp(16px, 3.4vw, 24px); font-weight: 800; letter-spacing: .08em; }
+  .stat.c { align-items: center; }
+  .stat.r { align-items: flex-end; }
+  #lives { margin-top: 4px; display: flex; gap: 4px; }
+  #lives i { width: 18px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #ff2050 0 22%, #c8d2e6 22% 78%, #ff2050 78%); box-shadow: 0 0 6px rgba(255, 32, 80, .8); }
+  .bump { animation: bump .25s ease-out; }
+  @keyframes bump { 0% { transform: scale(1.25); color: #fff; } 100% { transform: scale(1); } }
+  #hudBtns { position: fixed; right: calc(env(safe-area-inset-right) + 10px); bottom: calc(env(safe-area-inset-bottom) + 10px); display: flex; gap: 8px; }
+  .icon-btn {
+    pointer-events: auto; width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(0, 229, 255, .5);
+    background: rgba(5, 3, 20, .55); color: #bff6ff; font: 700 15px/1 inherit; cursor: pointer;
+    box-shadow: 0 0 10px rgba(0, 229, 255, .25) inset; backdrop-filter: blur(4px);
+  }
+
+  /* Centre banner */
+  #banner { position: fixed; left: 0; right: 0; top: 52%; transform: translateY(-50%); text-align: center; pointer-events: none; }
+  #bannerTitle { font-size: clamp(26px, 7vw, 54px); font-weight: 900; letter-spacing: .18em; color: #fff;
+    text-shadow: 0 0 6px #fff, 0 0 18px var(--neon), 0 0 40px var(--pink); animation: pop .35s cubic-bezier(.2, 1.6, .4, 1); }
+  #bannerSub { margin-top: 8px; font-size: clamp(11px, 2.6vw, 15px); letter-spacing: .3em; color: #bff6ff; text-shadow: 0 0 8px var(--neon); }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  /* Full screens */
+  .screen {
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    justify-content: safe center; overflow-y: auto;
+    text-align: center; padding: calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 20px); gap: 16px;
+    background: radial-gradient(ellipse at center, rgba(5, 3, 12, .15) 0%, rgba(5, 3, 12, .7) 75%);
+  }
+  .title {
+    margin: 0; font-size: clamp(42px, 13vw, 112px); font-weight: 900; line-height: .9; letter-spacing: .06em;
+    background: linear-gradient(100deg, #00e5ff 0%, #ffffff 25%, #ff3df0 50%, #ffe12a 75%, #00e5ff 100%);
+    background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 12px rgba(0, 229, 255, .7)) drop-shadow(0 0 30px rgba(255, 61, 240, .5));
+    animation: sheen 4s linear infinite;
+  }
+  .title span { display: block; font-size: .5em; letter-spacing: .42em; }
+  @keyframes sheen { to { background-position: -200% center; } }
+  .tag { letter-spacing: .4em; font-size: 12px; color: #9fdcff; opacity: .85; }
+  .btn {
+    pointer-events: auto; cursor: pointer; font: 800 clamp(16px, 4vw, 22px)/1 inherit; letter-spacing: .3em;
+    padding: 16px 34px 16px 40px; color: #fff; border-radius: 14px; border: 2px solid var(--neon);
+    background: linear-gradient(180deg, rgba(0, 229, 255, .22), rgba(255, 61, 240, .18));
+    box-shadow: 0 0 18px rgba(0, 229, 255, .6), inset 0 0 14px rgba(0, 229, 255, .35);
+    text-shadow: 0 0 8px var(--neon); animation: breathe 1.6s ease-in-out infinite;
+  }
+  .btn.alt { animation: none; border-color: var(--pink); box-shadow: 0 0 12px rgba(255, 61, 240, .45); font-size: 14px; padding: 12px 24px 12px 28px; }
+  .btn:active { transform: scale(.96); }
+  @keyframes breathe { 50% { box-shadow: 0 0 34px rgba(0, 229, 255, .95), inset 0 0 20px rgba(0, 229, 255, .5); } }
+  .controls { font-size: 12px; line-height: 1.9; color: #b9cde0; letter-spacing: .08em; max-width: 520px; }
+  .controls b { color: #fff; text-shadow: 0 0 6px var(--neon); }
+  .touch-only { display: none; }
+  @media (pointer: coarse) { .touch-only { display: block; } .desk-only { display: none; } }
+  .hi { letter-spacing: .3em; font-size: 13px; color: var(--gold); text-shadow: 0 0 8px rgba(255, 182, 39, .8); }
+  .powers { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; font-size: 11px; color: #b9cde0; max-width: 480px; }
+  .powers em { font-style: normal; font-weight: 900; padding: 1px 7px; border-radius: 8px; color: #05030c; margin-right: 4px; }
+  .go-title { font-size: clamp(40px, 12vw, 96px); font-weight: 900; letter-spacing: .1em; margin: 0; color: #ff2a4a;
+    text-shadow: 0 0 8px #ff2a4a, 0 0 26px #ff2a4a, 0 0 60px #ff3df0; animation: flicker 2.4s infinite; }
+  @keyframes flicker { 0%, 100% { opacity: 1; } 92% { opacity: 1; } 93% { opacity: .4; } 95% { opacity: 1; } 97% { opacity: .6; } }
+  .final { font-size: clamp(30px, 8vw, 56px); font-weight: 900; letter-spacing: .1em; text-shadow: 0 0 14px var(--neon); }
+  .final small { display: block; font-size: 11px; letter-spacing: .4em; color: var(--pink); }
+  #newHi { color: var(--gold); letter-spacing: .3em; font-weight: 900; text-shadow: 0 0 12px var(--gold); animation: breathe 1s infinite; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  /* Level picker */
+  .picker { width: min(560px, 100%); }
+  .picker-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px;
+    font-size: 11px; letter-spacing: .3em; color: var(--pink); text-shadow: 0 0 8px rgba(255, 61, 240, .7); }
+  .picker-head b { color: #fff; letter-spacing: .2em; font-size: 13px; text-shadow: 0 0 8px var(--neon); }
+  #levelGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+  .lvl {
+    pointer-events: auto; cursor: pointer; position: relative; padding: 6px 6px 4px; border-radius: 10px;
+    border: 1px solid rgba(0, 229, 255, .28); background: rgba(5, 3, 20, .6); color: #cfe9ff;
+    font: 800 12px/1 inherit; letter-spacing: .1em; display: flex; flex-direction: column; align-items: center; gap: 5px;
+    transition: transform .12s, border-color .12s, box-shadow .12s; min-height: 44px;
+  }
+  .lvl canvas { width: 100%; aspect-ratio: 13 / 7; display: block; border-radius: 4px; background: #07051a; }
+  .lvl:hover { border-color: rgba(0, 229, 255, .7); }
+  .lvl.sel { border: 2px solid var(--neon); color: #fff; transform: translateY(-2px);
+    box-shadow: 0 0 16px rgba(0, 229, 255, .7), inset 0 0 10px rgba(0, 229, 255, .3); }
+  .lvl.rand { border-color: rgba(255, 61, 240, .5); }
+  .lvl.rand.sel { border-color: var(--pink); box-shadow: 0 0 16px rgba(255, 61, 240, .8), inset 0 0 10px rgba(255, 61, 240, .3); }
+  .lvl.rand .dice { width: 100%; aspect-ratio: 13 / 7; display: grid; place-items: center; font-size: 22px; color: var(--pink);
+    text-shadow: 0 0 10px var(--pink); background: repeating-linear-gradient(45deg, #0c0622 0 6px, #140a30 6px 12px); border-radius: 4px; }
+  .win { color: #ffe12a !important; text-shadow: 0 0 8px #ffe12a, 0 0 26px #ffb627, 0 0 60px #ff3df0 !important; }
+  @media (max-height: 760px) { .powers { display: none; } .title { font-size: clamp(36px, 9vh, 80px); } }
+  @media (max-height: 560px) { .tag, .controls { display: none; } }
+  #err { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 30px; text-align: center; }
+</style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <div id="hud" class="hidden">
+    <div class="stat"><span class="lbl">SCORE</span><span class="val" id="score">0</span><div id="lives"></div></div>
+    <div class="stat c"><span class="lbl">LEVEL</span><span class="val" id="round">1</span></div>
+    <div class="stat r"><span class="lbl">HI-SCORE</span><span class="val" id="hi">0</span></div>
+  </div>
+  <div id="hudBtns" class="hidden">
+    <button class="icon-btn" id="btnMute" aria-label="Toggle sound">♪</button>
+    <button class="icon-btn" id="btnPause" aria-label="Pause">II</button>
+  </div>
+
+  <div id="banner" class="hidden"><div id="bannerTitle"></div><div id="bannerSub"></div></div>
+
+  <div id="screen-title" class="screen">
+    <h1 class="title">PRISM<span>BREAKER</span></h1>
+    <div class="tag">A 2.5D NEON BRICK BREAKER</div>
+    <div class="picker">
+      <div class="picker-head"><span>SELECT LEVEL</span><b id="pickName">FIRST LIGHT</b></div>
+      <div id="levelGrid"></div>
+    </div>
+    <button class="btn" id="btnStart">START</button>
+    <div class="hi">HI-SCORE <span id="titleHi">0</span></div>
+    <div class="controls">
+      <div class="desk-only"><b>MOUSE</b> or <b>← →</b> / <b>A D</b> move · <b>CLICK</b> / <b>SPACE</b> launch &amp; fire · <b>P</b> pause · <b>M</b> mute</div>
+      <div class="touch-only"><b>DRAG</b> anywhere to move · <b>LIFT</b> to launch · <b>HOLD</b> to fire lasers</div>
+    </div>
+    <div class="powers">
+      <span><em style="background:#2a6bff">E</em>expand</span>
+      <span><em style="background:#ff8a1f">S</em>slow</span>
+      <span><em style="background:#39ff6a">C</em>catch</span>
+      <span><em style="background:#ff2a4a">L</em>laser</span>
+      <span><em style="background:#22e6ff">D</em>disrupt</span>
+      <span><em style="background:#c8d2e6">P</em>extra life</span>
+    </div>
+  </div>
+
+  <div id="screen-over" class="screen hidden">
+    <h2 class="go-title" id="overTitle">GAME OVER</h2>
+    <div id="overSub" class="tag hidden"></div>
+    <div class="final"><small>FINAL SCORE</small><span id="overScore">0</span></div>
+    <div id="newHi" class="hidden">★ NEW HIGH SCORE ★</div>
+    <div class="hi">REACHED <span id="overRound">LEVEL 1</span> · HI-SCORE <span id="overHi">0</span></div>
+    <div class="row">
+      <button class="btn" id="btnAgain">PLAY AGAIN</button>
+    </div>
+    <button class="btn alt" id="btnMenu">LEVEL SELECT</button>
+  </div>
+
+  <div id="err" class="hidden"></div>
+
+  <script>
+  // If the three.js module can't load (offline / blocked), say so instead of showing a dead page.
+  setTimeout(function () {
+    if (window.__pbLoaded) return;
+    var e = document.getElementById('err');
+    e.textContent = 'Could not load three.js from cdn.jsdelivr.net. Check your connection and reload.';
+    e.classList.remove('hidden');
+    document.getElementById('screen-title').classList.add('hidden');
+  }, 8000);
+</script>
+<script type="module">
+// PRISM BREAKER: compiled from the TypeScript source to plain JavaScript.
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.171.0/build/three.module.js";
+const THREE2 = THREE, THREE3 = THREE, THREE4 = THREE;
+window.__pbLoaded = true;
+// src/game.ts
+
+// src/config.ts
+var FIELD_LEFT = -6.5;
+var FIELD_RIGHT = 6.5;
+var FIELD_TOP = 9;
+var FIELD_BOTTOM = -10.5;
+var COLS = 13;
+var BRICK_W = 1;
+var BRICK_H = 0.5;
+var BRICK_D = 0.55;
+var BRICK_TOP_Y = 7.6;
+var PADDLE_Y = -8.2;
+var PADDLE_R = 0.24;
+var PADDLE_W = 2.1;
+var PADDLE_W_EXPANDED = 3.3;
+var BALL_R = 0.19;
+var KEY_SPEED = 21;
+var START_LIVES = 3;
+var MAX_BALLS = 8;
+var TRAIL_LEN = 12;
+var colX = (c) => FIELD_LEFT + BRICK_W * (c + 0.5);
+var rowY = (r) => BRICK_TOP_Y - r * BRICK_H;
+var MAX_BALL_SPEED = 0.75 * (10.5 + 9 * 0.6);
+var LEVEL1_SPEED = 7.5;
+var baseSpeedForStage = (stage) => Math.min(LEVEL1_SPEED + (stage - 1) * (MAX_BALL_SPEED - LEVEL1_SPEED) / 9, MAX_BALL_SPEED);
+var PALETTES = [
+  [4857087, 58879],
+  [51322, 41727],
+  [16718986, 16758784],
+  [20735, 3800852],
+  [16731392, 16711892],
+  [9067008, 16762928],
+  [7995647, 16723920],
+  [16490, 65493],
+  [11534394, 16742938],
+  [2752767, 16777215]
+];
+
+// src/levels.ts
+var BRICK_TYPES = {
+  w: { color: 16053492, points: 50, metal: 0.1, kind: "normal" },
+  o: { color: 16747039, points: 60, metal: 0.1, kind: "normal" },
+  c: { color: 2287359, points: 70, metal: 0.1, kind: "normal" },
+  g: { color: 3800938, points: 80, metal: 0.1, kind: "normal" },
+  r: { color: 16722506, points: 90, metal: 0.1, kind: "normal" },
+  b: { color: 2780159, points: 100, metal: 0.1, kind: "normal" },
+  m: { color: 16727536, points: 110, metal: 0.1, kind: "normal" },
+  y: { color: 16769322, points: 120, metal: 0.1, kind: "normal" },
+  s: { color: 12109012, points: 50, metal: 0.85, kind: "silver" },
+  G: { color: 16758311, points: 0, metal: 1, kind: "gold" }
+};
+var LEVELS = [
+  {
+    name: "FIRST LIGHT",
+    rows: [
+      "rrrrrrrrrrrrr",
+      "yyyyyyyyyyyyy",
+      "bbbbbbbbbbbbb",
+      "mmmmmmmmmmmmm",
+      "ggggggggggggg"
+    ]
+  },
+  {
+    name: "CHECKMATE",
+    rows: [
+      "r.r.r.r.r.r.r",
+      ".o.o.o.o.o.o.",
+      "y.y.y.y.y.y.y",
+      ".g.g.g.g.g.g.",
+      "c.c.c.c.c.c.c",
+      ".b.b.b.b.b.b.",
+      "m.m.m.m.m.m.m"
+    ]
+  },
+  {
+    name: "STAIRWAY",
+    rows: [
+      "w............",
+      "wo...........",
+      "woc..........",
+      "wocg.........",
+      "wocgr........",
+      "wocgrb.......",
+      "wocgrbm......",
+      "wocgrbmy.....",
+      "wocgrbmyw....",
+      "wocgrbmywo...",
+      "wocgrbmywoc..",
+      "wocgrbmywocg.",
+      "ssssssssssssr"
+    ]
+  },
+  {
+    name: "INVADER",
+    rows: [
+      "s.s.s.s.s.s.s",
+      "...c.....c...",
+      "....c...c....",
+      "...ccccccc...",
+      "..cc.ccc.cc..",
+      ".ccccccccccc.",
+      ".c.ccccccc.c.",
+      ".c.c.....c.c.",
+      "....cc.cc...."
+    ]
+  },
+  {
+    name: "PYRAMID",
+    rows: [
+      "......s......",
+      ".....sys.....",
+      "....syrys....",
+      "...syrmrys...",
+      "..syrmbmrys..",
+      ".syrmbcbmrys.",
+      "syrmbcgcbmrys",
+      "G.G.G.G.G.G.G"
+    ]
+  },
+  {
+    name: "GOLD BARS",
+    rows: [
+      "ggggggggggggg",
+      ".............",
+      "wwwGGGGGGGGGG",
+      ".............",
+      "rrrrrrrrrrrrr",
+      ".............",
+      "GGGGGGGGGGwww",
+      ".............",
+      "bbbbbbbbbbbbb",
+      ".............",
+      "mmmmmmmmmmmmm"
+    ]
+  },
+  {
+    name: "DIAMOND",
+    rows: [
+      "......y......",
+      ".....ymy.....",
+      "....ymrmy....",
+      "...ymrcrmy...",
+      "..ymrcbcrmy..",
+      ".ymrcbsbcrmy.",
+      "ymrcbsssbcrmy",
+      ".ymrcbsbcrmy.",
+      "..ymrcbcrmy..",
+      "...ymrcrmy...",
+      "....ymrmy....",
+      ".....ymy.....",
+      "......y......"
+    ]
+  },
+  {
+    name: "FORTRESS",
+    rows: [
+      "sssssssssssss",
+      "G.rrrrrrrrr.G",
+      "G.r.......r.G",
+      "G.r.ccccc.r.G",
+      "G.r.cyyyc.r.G",
+      "G.r.ccccc.r.G",
+      "G.r.......r.G",
+      "G.rrrrrrrrr.G",
+      "GGGGG...GGGGG"
+    ]
+  },
+  {
+    name: "ZIGZAG",
+    rows: [
+      "bbbbb.....bbb",
+      "mmmmmm.....mm",
+      ".ccccccc.....",
+      "..ggggggg....",
+      "...yyyyyyy...",
+      "....ooooooo..",
+      ".....rrrrrrr.",
+      "s.....ssssss.",
+      "ss.....sssss.",
+      "GGGG.....GGGG"
+    ]
+  },
+  {
+    name: "PRISM",
+    rows: [
+      "sGsGsGsGsGsGs",
+      "rrrrrrrrrrrrr",
+      "ooooooooooooo",
+      "yyyyyyyyyyyyy",
+      "ggggggggggggg",
+      "ccccccccccccc",
+      "bbbbbbbbbbbbb",
+      "mmmmmmmmmmmmm",
+      "sssssssssssss",
+      ".............",
+      "GGG.GGGGG.GGG"
+    ]
+  }
+];
+function parseLevel(level) {
+  const out = [];
+  level.rows.forEach((line, row) => {
+    for (let col = 0; col < COLS; col++) {
+      const ch = line[col] ?? ".";
+      if (BRICK_TYPES[ch]) out.push({ col, row, ch });
+    }
+  });
+  return out;
+}
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = a + 1831565813 >>> 0;
+    let t = a;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function randomLevel(seed) {
+  const rnd = mulberry32(seed);
+  const nRows = 7 + Math.floor(rnd() * 6);
+  const pattern = Math.floor(rnd() * 5);
+  const all = "wocgrbmy".split("");
+  for (let i = all.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [all[i], all[j]] = [all[j], all[i]];
+  }
+  const palette = all.slice(0, 3 + Math.floor(rnd() * 3));
+  const density = 0.55 + rnd() * 0.3;
+  const silverChance = 0.04 + rnd() * 0.08;
+  const goldChance = rnd() < 0.45 ? 0.03 + rnd() * 0.04 : 0;
+  const midRow = (nRows - 1) / 2;
+  const period = 2 + Math.floor(rnd() * 3);
+  const grid = Array.from({ length: nRows }, () => Array(COLS).fill("."));
+  for (let r = 0; r < nRows; r++) {
+    for (let c = 0; c <= 6; c++) {
+      const dx = 6 - c;
+      let filled;
+      let band;
+      switch (pattern) {
+        case 0:
+          filled = rnd() < density;
+          band = r;
+          break;
+        case 1: {
+          const d = dx + Math.abs(r - midRow);
+          filled = Math.floor(d) % period !== period - 1 && d < 9;
+          band = Math.floor(d);
+          break;
+        }
+        case 2:
+          filled = r % period !== period - 1 && rnd() < density + 0.15;
+          band = Math.floor(r / period);
+          break;
+        case 3:
+          filled = (r + dx) % period !== 0;
+          band = r + dx;
+          break;
+        default:
+          filled = (Math.floor(c / 2) + Math.floor(r / 2)) % 2 === 0 || rnd() < density * 0.4;
+          band = Math.floor(r / 2);
+      }
+      if (!filled) continue;
+      let ch = palette[band % palette.length];
+      const roll = rnd();
+      if (roll < goldChance && r < nRows - 1) ch = "G";
+      else if (roll < goldChance + silverChance) ch = "s";
+      grid[r][c] = ch;
+      grid[r][COLS - 1 - c] = ch;
+    }
+  }
+  let breakable = grid.flat().filter((ch) => ch !== "." && ch !== "G").length;
+  for (let r = 0; breakable < 24 && r < nRows; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (grid[r][c] === ".") {
+        grid[r][c] = palette[r % palette.length];
+        breakable++;
+      }
+    }
+  }
+  return {
+    name: `SEED ${seed.toString(16).toUpperCase().padStart(6, "0")}`,
+    rows: grid.map((row) => row.join("")),
+    seed
+  };
+}
+
+// src/shaders.ts
+var common = (
+  /* glsl */
+  `
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+             mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float fbm(vec2 p){
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; }
+  return v;
+}
+`
+);
+var solidVert = (
+  /* glsl */
+  `
+varying vec2 vUv;
+varying vec3 vN;
+varying vec3 vWP;
+void main(){
+  vUv = uv;
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vWP = wp.xyz;
+  vN = normalize(mat3(modelMatrix) * normal);
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}`
+);
+var brickFrag = (
+  /* glsl */
+  `
+uniform vec3 uColor;
+uniform float uTime;
+uniform float uFlash;
+uniform float uMetal;
+uniform float uDamage;
+uniform float uRim;
+uniform float uGlow;
+uniform vec3 uBall;
+varying vec2 vUv;
+varying vec3 vN;
+varying vec3 vWP;
+void main(){
+  vec3 n = normalize(vN);
+  vec3 V = normalize(cameraPosition - vWP);
+  vec3 L = normalize(vec3(-0.45, 0.65, 0.9));
+  float diff = max(dot(n, L), 0.0);
+  vec3 col = uColor * (0.3 + 0.75 * diff);
+
+  vec2 e = min(vUv, 1.0 - vUv);
+  float rim = 1.0 - smoothstep(0.0, 0.14, min(e.x, e.y));
+  col += uColor * rim * uRim * 1.1;
+  col *= 0.8 + 0.35 * vUv.y;
+
+  float s = sin(vWP.x * 0.55 + vWP.y * 0.8 - uTime * 2.6);
+  col += smoothstep(0.965, 1.0, s) * (0.2 + uMetal * 1.6);
+
+  vec3 H = normalize(L + V);
+  col += pow(max(dot(n, H), 0.0), mix(20.0, 80.0, uMetal)) * (0.35 + uMetal * 1.4);
+  col += uColor * pow(1.0 - max(dot(n, V), 0.0), 3.0) * 0.7;
+
+  vec3 bd = uBall - vWP;
+  float bl = 1.0 / (1.0 + dot(bd, bd) * 0.9);
+  col += (uColor * 0.6 + 0.4) * bl * max(dot(n, normalize(bd)), 0.0) * 1.4;
+
+  if (uDamage > 0.0) {
+    float c1 = abs(sin(vUv.x * 19.0 + sin(vUv.y * 11.0) * 2.3));
+    float c2 = abs(sin(vUv.y * 23.0 - vUv.x * 7.0));
+    float crack = (smoothstep(0.97, 1.0, c1) + smoothstep(0.985, 1.0, c2)) * uDamage;
+    col = mix(col, vec3(0.02), clamp(crack, 0.0, 1.0) * 0.85);
+  }
+  col *= uGlow;
+  col = mix(col, vec3(3.0), uFlash);
+  gl_FragColor = vec4(col, 1.0);
+}`
+);
+var pipeFrag = (
+  /* glsl */
+  `
+uniform float uTime;
+uniform vec3 uNeon;
+uniform vec3 uBall;
+varying vec2 vUv;
+varying vec3 vN;
+varying vec3 vWP;
+void main(){
+  vec3 n = normalize(vN);
+  vec3 V = normalize(cameraPosition - vWP);
+  vec3 L = normalize(vec3(-0.45, 0.65, 0.9));
+  vec3 col = vec3(0.16, 0.18, 0.24) * (0.3 + max(dot(n, L), 0.0));
+  col += pow(max(dot(n, normalize(L + V)), 0.0), 40.0) * 0.9;
+  col += uNeon * pow(1.0 - max(dot(n, V), 0.0), 2.5) * 0.4;
+  float seg = fract(vUv.y * 16.0);
+  col *= 0.7 + 0.3 * smoothstep(0.0, 0.08, seg) * (1.0 - smoothstep(0.92, 1.0, seg));
+  float p = fract(vUv.y * 3.0 - uTime * 0.5);
+  float pulse = smoothstep(0.0, 0.03, p) * (1.0 - smoothstep(0.03, 0.15, p));
+  float stripe = smoothstep(0.86, 0.98, dot(n, V));
+  col += uNeon * stripe * (0.5 + 3.0 * pulse);
+  vec3 bd = uBall - vWP;
+  col += uNeon * 1.5 / (1.0 + dot(bd, bd) * 1.2);
+  gl_FragColor = vec4(col, 1.0);
+}`
+);
+var bgVert = (
+  /* glsl */
+  `
+varying vec3 vWP;
+void main(){
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vWP = wp.xyz;
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}`
+);
+var bgFrag = (
+  /* glsl */
+  `
+uniform float uTime;
+uniform vec3 uColA;
+uniform vec3 uColB;
+uniform vec3 uBall;
+uniform float uPulse;
+varying vec3 vWP;
+${common}
+vec4 hexCoords(vec2 uv){
+  const vec2 r = vec2(1.0, 1.7320508);
+  vec2 h = r * 0.5;
+  vec2 a = mod(uv, r) - h;
+  vec2 b = mod(uv - h, r) - h;
+  vec2 gv = dot(a, a) < dot(b, b) ? a : b;
+  return vec4(gv, uv - gv);
+}
+float hexDist(vec2 p){ p = abs(p); return max(dot(p, normalize(vec2(1.0, 1.7320508))), p.x); }
+void main(){
+  vec2 p = vWP.xy;
+  float t = uTime;
+  float n = fbm(p * 0.18 + vec2(t * 0.03, -t * 0.02) + fbm(p * 0.25 - t * 0.05));
+  vec3 col = mix(uColA * 0.03, uColA * 0.3, n);
+  col += uColB * pow(n, 3.0) * 0.45;
+
+  vec4 h = hexCoords(p * 0.95);
+  float line = smoothstep(0.43, 0.5, hexDist(h.xy));
+  float cellR = hash(h.zw);
+  float wave = sin(length(h.zw) * 0.35 - t * 1.6 + cellR * 2.0) * 0.5 + 0.5;
+  col += uColB * line * (0.05 + 0.22 * pow(wave, 6.0));
+  col += uColA * (1.0 - line) * 0.12 * smoothstep(0.93, 1.0, sin(cellR * 40.0 + t * 0.8));
+
+  float bd = length(p - uBall.xy);
+  col += uColB * 0.45 / (1.0 + bd * bd * 0.5);
+
+  float inside = step(abs(p.x), 6.6) * step(p.y, 9.1);
+  col *= mix(0.3, 1.0, inside);
+  col *= 1.0 + uPulse * 0.8;
+  gl_FragColor = vec4(col, 1.0);
+}`
+);
+var fsVert = (
+  /* glsl */
+  `
+varying vec2 vUv;
+void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`
+);
+var brightFrag = (
+  /* glsl */
+  `
+uniform sampler2D tDiffuse;
+uniform float uThreshold;
+varying vec2 vUv;
+void main(){
+  vec3 c = texture2D(tDiffuse, vUv).rgb;
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  gl_FragColor = vec4(c * smoothstep(uThreshold, uThreshold + 0.6, l), 1.0);
+}`
+);
+var blurFrag = (
+  /* glsl */
+  `
+uniform sampler2D tDiffuse;
+uniform vec2 uDir;
+varying vec2 vUv;
+void main(){
+  vec3 c = texture2D(tDiffuse, vUv).rgb * 0.2270270270;
+  c += texture2D(tDiffuse, vUv + uDir * 1.3846153846).rgb * 0.3162162162;
+  c += texture2D(tDiffuse, vUv - uDir * 1.3846153846).rgb * 0.3162162162;
+  c += texture2D(tDiffuse, vUv + uDir * 3.2307692308).rgb * 0.0702702703;
+  c += texture2D(tDiffuse, vUv - uDir * 3.2307692308).rgb * 0.0702702703;
+  gl_FragColor = vec4(c, 1.0);
+}`
+);
+var compositeFrag = (
+  /* glsl */
+  `
+uniform sampler2D tScene;
+uniform sampler2D tB1;
+uniform sampler2D tB2;
+uniform float uTime;
+uniform float uAberr;
+uniform float uBloom;
+uniform vec2 uRes;
+varying vec2 vUv;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+vec3 aces(vec3 x){
+  const float a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;
+  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+}
+void main(){
+  vec2 c = vUv - 0.5;
+  vec2 uv = 0.5 + c * (1.0 + 0.035 * dot(c, c)) * 0.995;
+  vec2 dir = uv - 0.5;
+  float ab = (0.004 + uAberr) * length(dir);
+  vec3 col;
+  col.r = texture2D(tScene, uv + dir * ab).r;
+  col.g = texture2D(tScene, uv).g;
+  col.b = texture2D(tScene, uv - dir * ab).b;
+  vec3 bloom = texture2D(tB1, uv).rgb * 0.9 + texture2D(tB2, uv).rgb * 1.2;
+  col += bloom * uBloom;
+  col = aces(col * 1.1);
+  col = pow(col, vec3(1.0 / 2.2));
+  col *= 0.93 + 0.07 * sin(gl_FragCoord.y * 2.094);
+  col *= 1.0 - smoothstep(0.3, 1.05, length(c * vec2(1.1, 1.0)) * 1.25);
+  col += (hash(vUv * uRes + fract(uTime) * 100.0) - 0.5) * 0.035;
+  gl_FragColor = vec4(col, 1.0);
+}`
+);
+
+// src/post.ts
+var PostFX = class {
+  constructor(renderer, samples) {
+    this.renderer = renderer;
+    this.fsScene = new THREE.Scene();
+    this.fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.w = 1;
+    this.h = 1;
+    this.sceneRT = new THREE.WebGLRenderTarget(1, 1, {
+      type: THREE.HalfFloatType,
+      samples,
+      depthBuffer: true
+    });
+    const mk = () => new THREE.WebGLRenderTarget(1, 1, {
+      type: THREE.HalfFloatType,
+      depthBuffer: false,
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter
+    });
+    this.halfA = mk();
+    this.halfB = mk();
+    this.quarterA = mk();
+    this.quarterB = mk();
+    const base = { vertexShader: fsVert, depthTest: false, depthWrite: false };
+    this.brightMat = new THREE.ShaderMaterial({
+      ...base,
+      fragmentShader: brightFrag,
+      uniforms: { tDiffuse: { value: null }, uThreshold: { value: 0.75 } }
+    });
+    this.blurMat = new THREE.ShaderMaterial({
+      ...base,
+      fragmentShader: blurFrag,
+      uniforms: { tDiffuse: { value: null }, uDir: { value: new THREE.Vector2() } }
+    });
+    this.compMat = new THREE.ShaderMaterial({
+      ...base,
+      fragmentShader: compositeFrag,
+      uniforms: {
+        tScene: { value: null },
+        tB1: { value: null },
+        tB2: { value: null },
+        uTime: { value: 0 },
+        uAberr: { value: 0 },
+        uBloom: { value: 0.7 },
+        uRes: { value: new THREE.Vector2(1, 1) }
+      }
+    });
+    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.compMat);
+    this.quad.frustumCulled = false;
+    this.fsScene.add(this.quad);
+  }
+  setSize(w, h) {
+    this.w = Math.max(1, w);
+    this.h = Math.max(1, h);
+    this.sceneRT.setSize(this.w, this.h);
+    const hw = Math.max(1, this.w >> 1), hh = Math.max(1, this.h >> 1);
+    const qw = Math.max(1, this.w >> 2), qh = Math.max(1, this.h >> 2);
+    this.halfA.setSize(hw, hh);
+    this.halfB.setSize(hw, hh);
+    this.quarterA.setSize(qw, qh);
+    this.quarterB.setSize(qw, qh);
+    this.compMat.uniforms.uRes.value.set(this.w, this.h);
+  }
+  pass(mat, target) {
+    this.quad.material = mat;
+    this.renderer.setRenderTarget(target);
+    this.renderer.render(this.fsScene, this.fsCam);
+  }
+  blur(src, dst, dx, dy) {
+    this.blurMat.uniforms.tDiffuse.value = src.texture;
+    this.blurMat.uniforms.uDir.value.set(dx / src.width, dy / src.height);
+    this.pass(this.blurMat, dst);
+  }
+  render(scene, camera, time, aberr) {
+    const r = this.renderer;
+    r.setRenderTarget(this.sceneRT);
+    r.render(scene, camera);
+    this.brightMat.uniforms.tDiffuse.value = this.sceneRT.texture;
+    this.pass(this.brightMat, this.halfA);
+    this.blur(this.halfA, this.halfB, 1, 0);
+    this.blur(this.halfB, this.halfA, 0, 1);
+    this.blur(this.halfA, this.quarterA, 1.5, 0);
+    this.blur(this.quarterA, this.quarterB, 0, 1.5);
+    this.blur(this.quarterB, this.quarterA, 3, 0);
+    this.blur(this.quarterA, this.quarterB, 0, 3);
+    const u = this.compMat.uniforms;
+    u.tScene.value = this.sceneRT.texture;
+    u.tB1.value = this.halfA.texture;
+    u.tB2.value = this.quarterB.texture;
+    u.uTime.value = time;
+    u.uAberr.value = aberr;
+    this.pass(this.compMat, null);
+  }
+};
+
+// src/audio.ts
+var Sfx = class {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.noiseBuf = null;
+    this.muted = false;
+  }
+  unlock() {
+    try {
+      if (!this.ctx) {
+        const AC = window.AudioContext ?? window.webkitAudioContext;
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.muted ? 0 : 0.3;
+        this.master.connect(this.ctx.destination);
+        const len = Math.floor(this.ctx.sampleRate * 0.8);
+        this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const d = this.noiseBuf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      }
+      if (this.ctx.state === "suspended") void this.ctx.resume();
+    } catch {
+    }
+  }
+  setMuted(m) {
+    this.muted = m;
+    if (this.master) this.master.gain.value = m ? 0 : 0.3;
+  }
+  tone(f0, f1, dur, type, vol, delay = 0) {
+    const ctx = this.ctx;
+    if (!ctx || !this.master || this.muted) return;
+    const t = ctx.currentTime + delay;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
+    g.gain.setValueAtTime(1e-4, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 6e-3);
+    g.gain.exponentialRampToValueAtTime(1e-4, t + dur);
+    o.connect(g).connect(this.master);
+    o.start(t);
+    o.stop(t + dur + 0.03);
+  }
+  noise(dur, vol, freq, delay = 0) {
+    const ctx = this.ctx;
+    if (!ctx || !this.master || !this.noiseBuf || this.muted) return;
+    const t = ctx.currentTime + delay;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuf;
+    const f = ctx.createBiquadFilter();
+    f.type = "lowpass";
+    f.frequency.setValueAtTime(freq, t);
+    f.frequency.exponentialRampToValueAtTime(Math.max(40, freq * 0.2), t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(1e-4, t + dur);
+    src.connect(f).connect(g).connect(this.master);
+    src.start(t);
+    src.stop(t + dur + 0.03);
+  }
+  paddle() {
+    this.tone(520, 780, 0.09, "square", 0.16);
+  }
+  wall() {
+    this.tone(300, 250, 0.05, "triangle", 0.14);
+  }
+  brick(row) {
+    const f = 900 - row * 30;
+    this.tone(f, f * 1.4, 0.07, "square", 0.12);
+  }
+  hard() {
+    this.tone(1500, 1400, 0.07, "triangle", 0.16);
+    this.tone(2300, 2200, 0.1, "sine", 0.08);
+  }
+  smash(row) {
+    const f = 700 - row * 25;
+    this.tone(f, f * 0.45, 0.14, "sawtooth", 0.09);
+    this.noise(0.14, 0.12, 3e3);
+  }
+  laser() {
+    this.tone(1900, 280, 0.12, "sawtooth", 0.06);
+  }
+  power() {
+    [523, 659, 784, 1047].forEach((f, i) => this.tone(f, f, 0.1, "square", 0.1, i * 0.06));
+  }
+  lose() {
+    this.tone(420, 50, 0.9, "sawtooth", 0.18);
+    this.noise(0.7, 0.3, 900);
+  }
+  clear() {
+    [392, 523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, f, 0.14, "square", 0.1, i * 0.08));
+  }
+  start() {
+    [262, 330, 392, 523].forEach((f, i) => this.tone(f, f * 1.01, 0.12, "square", 0.1, i * 0.09));
+  }
+  gameOver() {
+    [392, 330, 262, 196].forEach((f, i) => this.tone(f, f * 0.98, 0.3, "triangle", 0.16, i * 0.22));
+  }
+};
+
+// src/input.ts
+var Input = class {
+  constructor(surface) {
+    this.keys = /* @__PURE__ */ new Set();
+    this.lastDevice = "mouse";
+    this.mouseX = null;
+    this.mouseDown = false;
+    this.touchId = null;
+    this.touchLastX = 0;
+    this.touchDX = 0;
+    this.action = false;
+    this.start = false;
+    this.pause = false;
+    this.mute = false;
+    this.nav = 0;
+    /** Called on the first user gesture so audio can be unlocked. */
+    this.onGesture = () => {
+    };
+    window.addEventListener("keydown", (e) => {
+      this.onGesture();
+      const k = e.code;
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(k)) e.preventDefault();
+      if (!e.repeat) {
+        if (k === "Space") {
+          this.action = true;
+          this.start = true;
+        }
+        if (k === "Enter") this.start = true;
+        if (k === "KeyP" || k === "Escape") this.pause = true;
+        if (k === "KeyM") this.mute = true;
+      }
+      if (k === "ArrowLeft" || k === "ArrowUp") this.nav -= 1;
+      if (k === "ArrowRight" || k === "ArrowDown") this.nav += 1;
+      if (["ArrowLeft", "ArrowRight", "KeyA", "KeyD"].includes(k)) this.lastDevice = "keyboard";
+      this.keys.add(k);
+    });
+    window.addEventListener("keyup", (e) => this.keys.delete(e.code));
+    window.addEventListener("blur", () => {
+      this.keys.clear();
+      this.mouseDown = false;
+      this.touchId = null;
+    });
+    surface.addEventListener("pointerdown", (e) => {
+      this.onGesture();
+      if (e.pointerType === "mouse") {
+        if (e.button !== 0) return;
+        this.mouseDown = true;
+        this.action = true;
+        this.mouseX = e.clientX;
+        this.lastDevice = "mouse";
+      } else if (this.touchId === null) {
+        this.touchId = e.pointerId;
+        this.touchLastX = e.clientX;
+        this.lastDevice = "touch";
+        try {
+          surface.setPointerCapture(e.pointerId);
+        } catch {
+        }
+      }
+      e.preventDefault();
+    });
+    surface.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "mouse") {
+        this.mouseX = e.clientX;
+        this.lastDevice = "mouse";
+      } else if (e.pointerId === this.touchId) {
+        this.touchDX += e.clientX - this.touchLastX;
+        this.touchLastX = e.clientX;
+      }
+    });
+    const end = (e) => {
+      if (e.pointerType === "mouse") {
+        this.mouseDown = false;
+      } else if (e.pointerId === this.touchId) {
+        this.touchId = null;
+        if (e.type === "pointerup") this.action = true;
+      }
+    };
+    surface.addEventListener("pointerup", end);
+    surface.addEventListener("pointercancel", end);
+    surface.addEventListener("contextmenu", (e) => e.preventDefault());
+  }
+  get axis() {
+    const l = this.keys.has("ArrowLeft") || this.keys.has("KeyA");
+    const r = this.keys.has("ArrowRight") || this.keys.has("KeyD");
+    return (r ? 1 : 0) - (l ? 1 : 0);
+  }
+  get fireHeld() {
+    return this.keys.has("Space") || this.mouseDown || this.touchId !== null;
+  }
+  get touching() {
+    return this.touchId !== null;
+  }
+  consumeTouchDX() {
+    const d = this.touchDX;
+    this.touchDX = 0;
+    return d;
+  }
+  consumeAction() {
+    const a = this.action;
+    this.action = false;
+    return a;
+  }
+  consumeStart() {
+    const a = this.start;
+    this.start = false;
+    return a;
+  }
+  consumePause() {
+    const a = this.pause;
+    this.pause = false;
+    return a;
+  }
+  /** Arrow-key presses since last call (for menus): negative = previous, positive = next. */
+  consumeNav() {
+    const n = this.nav;
+    this.nav = 0;
+    return n;
+  }
+  consumeMute() {
+    const a = this.mute;
+    this.mute = false;
+    return a;
+  }
+  requestPause() {
+    this.pause = true;
+  }
+  requestMute() {
+    this.mute = true;
+  }
+  clearEdges() {
+    this.action = this.start = this.pause = false;
+    this.nav = 0;
+    this.touchDX = 0;
+  }
+};
+
+// src/particles.ts
+var Particles = class {
+  constructor(count = 800) {
+    this.cursor = 0;
+    this.m = new THREE2.Matrix4();
+    this.q = new THREE2.Quaternion();
+    this.e = new THREE2.Euler();
+    this.p = new THREE2.Vector3();
+    this.s = new THREE2.Vector3();
+    this.c = new THREE2.Color();
+    this.zero = new THREE2.Matrix4().makeScale(0, 0, 0);
+    this.n = count;
+    this.mesh = new THREE2.InstancedMesh(new THREE2.BoxGeometry(1, 1, 1), new THREE2.MeshBasicMaterial(), count);
+    this.mesh.frustumCulled = false;
+    this.mesh.instanceMatrix.setUsage(THREE2.DynamicDrawUsage);
+    this.pos = new Float32Array(count * 3);
+    this.vel = new Float32Array(count * 3);
+    this.rot = new Float32Array(count * 3);
+    this.rotV = new Float32Array(count * 3);
+    this.life = new Float32Array(count);
+    this.maxLife = new Float32Array(count);
+    this.size = new Float32Array(count);
+    this.grav = new Float32Array(count);
+    this.col = new Float32Array(count * 3);
+    const black = new THREE2.Color(0, 0, 0);
+    for (let i = 0; i < count; i++) {
+      this.mesh.setMatrixAt(i, this.zero);
+      this.mesh.setColorAt(i, black);
+    }
+  }
+  emit(x, y, z, color, count, o = {}) {
+    const speed = o.speed ?? 5;
+    const life = o.life ?? 0.8;
+    const size = o.size ?? 0.14;
+    const g = o.gravity ?? -16;
+    const sz = o.spreadZ ?? 0.3;
+    for (let k = 0; k < count; k++) {
+      const i = this.cursor;
+      this.cursor = (this.cursor + 1) % this.n;
+      const a = Math.random() * Math.PI * 2;
+      const sp = speed * (0.35 + Math.random() * 0.75);
+      this.pos[i * 3] = x + (Math.random() - 0.5) * 0.4;
+      this.pos[i * 3 + 1] = y + (Math.random() - 0.5) * 0.2;
+      this.pos[i * 3 + 2] = z + (Math.random() - 0.5) * sz;
+      this.vel[i * 3] = Math.cos(a) * sp + (o.dirX ?? 0) * speed;
+      this.vel[i * 3 + 1] = Math.sin(a) * sp + (o.dirY ?? 0) * speed;
+      this.vel[i * 3 + 2] = (Math.random() * 0.8 + 0.2) * sp * 0.8;
+      for (let j = 0; j < 3; j++) {
+        this.rot[i * 3 + j] = Math.random() * 6.28;
+        this.rotV[i * 3 + j] = (Math.random() - 0.5) * 18;
+      }
+      this.maxLife[i] = this.life[i] = life * (0.6 + Math.random() * 0.6);
+      this.size[i] = size * (0.5 + Math.random() * 0.8);
+      this.grav[i] = g;
+      this.col[i * 3] = color.r;
+      this.col[i * 3 + 1] = color.g;
+      this.col[i * 3 + 2] = color.b;
+    }
+  }
+  update(dt) {
+    const drag = Math.exp(-1.6 * dt);
+    for (let i = 0; i < this.n; i++) {
+      if (this.life[i] <= 0) continue;
+      this.life[i] -= dt;
+      if (this.life[i] <= 0) {
+        this.mesh.setMatrixAt(i, this.zero);
+        continue;
+      }
+      const i3 = i * 3;
+      this.vel[i3 + 1] += this.grav[i] * dt;
+      for (let j = 0; j < 3; j++) {
+        this.vel[i3 + j] *= drag;
+        this.pos[i3 + j] += this.vel[i3 + j] * dt;
+        this.rot[i3 + j] += this.rotV[i3 + j] * dt;
+      }
+      const f = this.life[i] / this.maxLife[i];
+      const sc = this.size[i] * Math.sqrt(f);
+      this.p.set(this.pos[i3], this.pos[i3 + 1], this.pos[i3 + 2]);
+      this.q.setFromEuler(this.e.set(this.rot[i3], this.rot[i3 + 1], this.rot[i3 + 2]));
+      this.s.set(sc, sc, sc);
+      this.mesh.setMatrixAt(i, this.m.compose(this.p, this.q, this.s));
+      const k = 0.5 + 2 * f;
+      this.mesh.setColorAt(i, this.c.setRGB(this.col[i3] * k, this.col[i3 + 1] * k, this.col[i3 + 2] * k));
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+  }
+};
+var Rings = class {
+  constructor(count = 20) {
+    this.group = new THREE2.Group();
+    this.items = [];
+    this.cursor = 0;
+    const geo = new THREE2.RingGeometry(0.86, 1, 48);
+    for (let i = 0; i < count; i++) {
+      const mat = new THREE2.MeshBasicMaterial({
+        transparent: true,
+        blending: THREE2.AdditiveBlending,
+        depthWrite: false,
+        side: THREE2.DoubleSide
+      });
+      const mesh = new THREE2.Mesh(geo, mat);
+      mesh.visible = false;
+      this.group.add(mesh);
+      this.items.push({ mesh, mat, t: 1, dur: 0.5, size: 1 });
+    }
+  }
+  spawn(x, y, z, color, size = 1.4, dur = 0.45) {
+    const it = this.items[this.cursor];
+    this.cursor = (this.cursor + 1) % this.items.length;
+    it.mesh.position.set(x, y, z);
+    it.mat.color.copy(color).multiplyScalar(2.5);
+    it.t = 0;
+    it.dur = dur;
+    it.size = size;
+    it.mesh.visible = true;
+  }
+  update(dt) {
+    for (const it of this.items) {
+      if (!it.mesh.visible) continue;
+      it.t += dt / it.dur;
+      if (it.t >= 1) {
+        it.mesh.visible = false;
+        continue;
+      }
+      const e = 1 - Math.pow(1 - it.t, 3);
+      it.mesh.scale.setScalar(it.size * (0.15 + e));
+      it.mat.opacity = Math.pow(1 - it.t, 2);
+    }
+  }
+};
+
+// src/ui.ts
+var $ = (id) => {
+  const el = document.getElementById(id);
+  if (!el) throw new Error(`Missing #${id}`);
+  return el;
+};
+var UI = class {
+  constructor() {
+    this.hud = $("hud");
+    this.hudBtns = $("hudBtns");
+    this.btnStart = $("btnStart");
+    this.btnAgain = $("btnAgain");
+    this.btnMenu = $("btnMenu");
+    this.btnPause = $("btnPause");
+    this.btnMute = $("btnMute");
+    this.scoreEl = $("score");
+    this.hiEl = $("hi");
+    this.roundEl = $("round");
+    this.livesEl = $("lives");
+    this.banner = $("banner");
+    this.bannerTitle = $("bannerTitle");
+    this.bannerSub = $("bannerSub");
+    this.title = $("screen-title");
+    this.over = $("screen-over");
+    this.lastScore = -1;
+    this.levelButtons = [];
+    this.levelNames = [];
+    /** Selected start level: 0–9, or -1 for random. */
+    this.selectedLevel = 0;
+    this.onLevelActivate = () => {
+    };
+    this.lastLives = -1;
+  }
+  show(screen) {
+    this.title.classList.toggle("hidden", screen !== "title");
+    this.over.classList.toggle("hidden", screen !== "gameover");
+    this.hud.classList.toggle("hidden", screen !== "playing");
+    this.hudBtns.classList.toggle("hidden", screen !== "playing");
+    if (screen !== "playing") this.hideBanner();
+  }
+  setScore(n) {
+    if (n === this.lastScore) return;
+    const bump = n > this.lastScore && this.lastScore >= 0;
+    this.lastScore = n;
+    this.scoreEl.textContent = String(n);
+    if (bump) {
+      this.scoreEl.classList.remove("bump");
+      void this.scoreEl.offsetWidth;
+      this.scoreEl.classList.add("bump");
+    }
+  }
+  setHi(n) {
+    this.hiEl.textContent = String(n);
+    $("titleHi").textContent = String(n);
+  }
+  setRound(label) {
+    this.roundEl.textContent = label;
+  }
+  /** Builds the level-select grid with a mini preview of each layout. */
+  buildLevelSelect(levels, initial) {
+    const grid = $("levelGrid");
+    grid.innerHTML = "";
+    this.levelButtons = [];
+    this.levelNames = levels.map((l) => l.name);
+    levels.forEach((lvl, i) => {
+      const b = document.createElement("button");
+      b.className = "lvl";
+      b.setAttribute("aria-label", `Level ${i + 1}: ${lvl.name}`);
+      const cv = document.createElement("canvas");
+      cv.width = 130;
+      cv.height = 70;
+      const g = cv.getContext("2d");
+      const cw = 130 / 13, ch = 70 / 14;
+      lvl.rows.forEach((row, r) => {
+        for (let c = 0; c < 13; c++) {
+          const t = BRICK_TYPES[row[c] ?? "."];
+          if (!t) continue;
+          g.fillStyle = "#" + t.color.toString(16).padStart(6, "0");
+          g.fillRect(c * cw + 0.6, r * ch + 1 + 0.5, cw - 1.2, ch - 1);
+        }
+      });
+      b.append(cv, document.createTextNode(String(i + 1)));
+      b.addEventListener("click", () => this.selectLevel(i));
+      b.addEventListener("dblclick", () => this.onLevelActivate(i));
+      grid.append(b);
+      this.levelButtons.push(b);
+    });
+    const rb = document.createElement("button");
+    rb.className = "lvl rand";
+    rb.setAttribute("aria-label", "Random level");
+    rb.innerHTML = '<div class="dice">?</div>RANDOM';
+    rb.addEventListener("click", () => this.selectLevel(-1));
+    rb.addEventListener("dblclick", () => this.onLevelActivate(-1));
+    grid.append(rb);
+    this.levelButtons.push(rb);
+    this.selectLevel(initial);
+  }
+  selectLevel(index) {
+    const n = this.levelNames.length;
+    this.selectedLevel = index < 0 || index >= n ? -1 : index;
+    this.levelButtons.forEach((b, i) => b.classList.toggle("sel", (i === n ? -1 : i) === this.selectedLevel));
+    $("pickName").textContent = this.selectedLevel < 0 ? "ENDLESS RANDOM" : `${this.selectedLevel + 1} \xB7 ${this.levelNames[this.selectedLevel]}`;
+    this.btnStart.textContent = this.selectedLevel < 0 ? "START RANDOM" : `START LEVEL ${this.selectedLevel + 1}`;
+  }
+  /** Move the selection through 1–10 then RANDOM, wrapping. */
+  stepLevel(delta) {
+    const n = this.levelNames.length + 1;
+    const pos = this.selectedLevel < 0 ? n - 1 : this.selectedLevel;
+    const next = ((pos + delta) % n + n) % n;
+    this.selectLevel(next === n - 1 ? -1 : next);
+  }
+  setLives(n) {
+    if (n === this.lastLives) return;
+    this.lastLives = n;
+    this.livesEl.innerHTML = "<i></i>".repeat(Math.max(0, n));
+  }
+  setMuted(m) {
+    this.btnMute.textContent = m ? "\xD7" : "\u266A";
+  }
+  setPaused(p) {
+    this.btnPause.textContent = p ? "\u25B6" : "II";
+  }
+  showBanner(title, sub = "") {
+    this.banner.classList.remove("hidden");
+    if (this.bannerTitle.textContent !== title) {
+      this.bannerTitle.textContent = title;
+      this.bannerTitle.style.animation = "none";
+      void this.bannerTitle.offsetWidth;
+      this.bannerTitle.style.animation = "";
+    }
+    this.bannerSub.textContent = sub;
+  }
+  hideBanner() {
+    this.banner.classList.add("hidden");
+  }
+  showGameOver(score, hi, reached, newHi, victory, sub = "") {
+    const t = $("overTitle");
+    t.textContent = victory ? "YOU WIN!" : "GAME OVER";
+    t.classList.toggle("win", victory);
+    const subEl = $("overSub");
+    subEl.textContent = sub;
+    subEl.classList.toggle("hidden", !sub);
+    $("overScore").textContent = String(score);
+    $("overHi").textContent = String(hi);
+    $("overRound").textContent = reached;
+    $("newHi").classList.toggle("hidden", !newHi);
+  }
+  showError(msg) {
+    const e = $("err");
+    e.textContent = msg;
+    e.classList.remove("hidden");
+    this.title.classList.add("hidden");
+  }
+};
+
+// src/game.ts
+var HW = BRICK_W / 2;
+var HH = BRICK_H / 2;
+var HI_KEY = "prismbreaker.hi";
+var LEVEL_KEY = "prismbreaker.level";
+var POWER_INFO = {
+  E: { color: 2780159, weight: 20, label: "EXPAND" },
+  S: { color: 16747039, weight: 18, label: "SLOW" },
+  C: { color: 3800938, weight: 17, label: "CATCH" },
+  L: { color: 16722506, weight: 18, label: "LASER" },
+  D: { color: 2287359, weight: 17, label: "DISRUPT" },
+  P: { color: 13161190, weight: 7, label: "1UP" }
+};
+var clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+var damp = (k, dt) => 1 - Math.exp(-k * dt);
+var easeOutBack = (t) => {
+  const c1 = 1.70158, c3 = c1 + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+};
+var Game = class {
+  constructor(canvas) {
+    this.scene = new THREE3.Scene();
+    this.camera = new THREE3.PerspectiveCamera(38, 1, 0.5, 200);
+    this.sfx = new Sfx();
+    this.ui = new UI();
+    this.particles = new Particles(900);
+    this.rings = new Rings(24);
+    this.raycaster = new THREE3.Raycaster();
+    this.zPlane = new THREE3.Plane(new THREE3.Vector3(0, 0, 1), 0);
+    // Shared uniforms
+    this.uTime = { value: 0 };
+    this.uBall = { value: new THREE3.Vector3(0, 0, -100) };
+    this.colA = new THREE3.Color(PALETTES[0][0]);
+    this.colB = new THREE3.Color(PALETTES[0][1]);
+    this.tgtA = new THREE3.Color(PALETTES[0][0]);
+    this.tgtB = new THREE3.Color(PALETTES[0][1]);
+    // Shared geometry / materials
+    this.brickGeo = new THREE3.BoxGeometry(BRICK_W - 0.07, BRICK_H - 0.07, BRICK_D);
+    this.ballGeo = new THREE3.SphereGeometry(BALL_R, 24, 16);
+    this.ballMat = new THREE3.MeshBasicMaterial({ color: new THREE3.Color(2.4, 2.7, 3.2) });
+    this.capsuleGeo = new THREE3.CylinderGeometry(0.26, 0.26, 0.9, 24);
+    this.capsuleMats = /* @__PURE__ */ new Map();
+    this.laserGeo = new THREE3.BoxGeometry(0.08, 0.6, 0.08);
+    this.laserMat = new THREE3.MeshBasicMaterial({ color: new THREE3.Color(4, 1.1, 0.9) });
+    // Paddle
+    this.paddle = new THREE3.Group();
+    this.stripMat = new THREE3.MeshBasicMaterial({ color: new THREE3.Color(0, 2, 2.6) });
+    // State
+    this.mode = "title";
+    this.phase = "intro";
+    this.phaseT = 0;
+    this.introDur = 1;
+    this.paused = false;
+    this.demo = true;
+    this.score = 0;
+    this.hi = 0;
+    this.lives = START_LIVES;
+    /** Current level: 0–9 for the sequence, -1 for random mode. */
+    this.levelIndex = 0;
+    /** Level the current run started from (Play Again restarts here). */
+    this.startIndex = 0;
+    this.level = LEVELS[0];
+    /** Difficulty stage: drives ball speed, silver toughness and bonuses. */
+    this.stage = 1;
+    this.randomCleared = 0;
+    this.bricks = [];
+    this.destructibleLeft = 0;
+    this.balls = [];
+    this.capsules = [];
+    this.lasers = [];
+    this.paddleX = 0;
+    this.paddleW = PADDLE_W;
+    this.paddleTargetW = PADDLE_W;
+    this.paddleMode = "normal";
+    this.paddleVel = 0;
+    this.paddleSquash = 0;
+    this.readyTimer = 0;
+    this.laserCooldown = 0;
+    this.shake = 0;
+    this.aberr = 0;
+    this.bgPulse = 0;
+    this.yaw = 0.3;
+    this.pitch = 0.5;
+    this.time = 0;
+    this.last = 0;
+    this.tmpV3 = new THREE3.Vector3();
+    this.tmpM = new THREE3.Matrix4();
+    this.tmpC = new THREE3.Color();
+    this.bannerTimer = 0;
+    this.renderer = new THREE3.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.75 : 2));
+    this.post = new PostFX(this.renderer, coarse ? 2 : 4);
+    this.scene.background = new THREE3.Color(131334);
+    this.input = new Input(canvas);
+    this.input.onGesture = () => this.sfx.unlock();
+    this.bgMat = new THREE3.ShaderMaterial({
+      vertexShader: bgVert,
+      fragmentShader: bgFrag,
+      uniforms: { uTime: this.uTime, uColA: { value: this.colA }, uColB: { value: this.colB }, uBall: this.uBall, uPulse: { value: 0 } },
+      depthWrite: false
+    });
+    const bg = new THREE3.Mesh(new THREE3.PlaneGeometry(120, 90), this.bgMat);
+    bg.position.z = -1.4;
+    this.scene.add(bg);
+    this.pipeMat = new THREE3.ShaderMaterial({
+      vertexShader: solidVert,
+      fragmentShader: pipeFrag,
+      uniforms: { uTime: this.uTime, uNeon: { value: this.colB }, uBall: this.uBall }
+    });
+    const pr = 0.32;
+    const sideLen = FIELD_TOP + pr - (FIELD_BOTTOM + 0.6);
+    const sideY = (FIELD_TOP + pr + FIELD_BOTTOM + 0.6) / 2;
+    for (const sx of [-1, 1]) {
+      const side = new THREE3.Mesh(new THREE3.CylinderGeometry(pr, pr, sideLen, 28, 1, true), this.pipeMat);
+      side.position.set(sx * (FIELD_RIGHT + pr), sideY, 0);
+      this.scene.add(side);
+      const joint = new THREE3.Mesh(new THREE3.SphereGeometry(pr * 1.35, 24, 16), this.pipeMat);
+      joint.position.set(sx * (FIELD_RIGHT + pr), FIELD_TOP + pr, 0);
+      this.scene.add(joint);
+    }
+    const top = new THREE3.Mesh(new THREE3.CylinderGeometry(pr, pr, FIELD_RIGHT * 2 + pr * 2, 28, 1, true), this.pipeMat);
+    top.rotation.z = Math.PI / 2;
+    top.position.set(0, FIELD_TOP + pr, 0);
+    this.scene.add(top);
+    const solid = (color, metal, glow) => new THREE3.ShaderMaterial({
+      vertexShader: solidVert,
+      fragmentShader: brickFrag,
+      uniforms: {
+        uColor: { value: new THREE3.Color(color) },
+        uTime: this.uTime,
+        uFlash: { value: 0 },
+        uMetal: { value: metal },
+        uDamage: { value: 0 },
+        uRim: { value: 0 },
+        uGlow: { value: glow },
+        uBall: this.uBall
+      }
+    });
+    this.bodyMat = solid(11187400, 0.9, 1);
+    this.endMat = solid(16719952, 0.4, 1.5);
+    const cyl = new THREE3.CylinderGeometry(PADDLE_R, PADDLE_R, 1, 32);
+    this.paddleBody = new THREE3.Mesh(cyl, this.bodyMat);
+    this.paddleBody.rotation.z = Math.PI / 2;
+    const endGeo = new THREE3.SphereGeometry(PADDLE_R * 1.15, 24, 16);
+    this.paddleEndL = new THREE3.Mesh(endGeo, this.endMat);
+    this.paddleEndR = new THREE3.Mesh(endGeo, this.endMat);
+    this.paddleEndL.scale.set(1.6, 1, 1);
+    this.paddleEndR.scale.set(1.6, 1, 1);
+    const stripGeo = new THREE3.CylinderGeometry(PADDLE_R * 1.06, PADDLE_R * 1.06, 0.1, 32);
+    this.paddleStripL = new THREE3.Mesh(stripGeo, this.stripMat);
+    this.paddleStripR = new THREE3.Mesh(stripGeo, this.stripMat);
+    this.paddleStripL.rotation.z = this.paddleStripR.rotation.z = Math.PI / 2;
+    this.paddle.add(this.paddleBody, this.paddleEndL, this.paddleEndR, this.paddleStripL, this.paddleStripR);
+    this.paddle.position.set(0, PADDLE_Y, 0);
+    this.scene.add(this.paddle);
+    this.trail = new THREE3.InstancedMesh(
+      new THREE3.SphereGeometry(1, 12, 8),
+      new THREE3.MeshBasicMaterial({ transparent: true, blending: THREE3.AdditiveBlending, depthWrite: false }),
+      MAX_BALLS * TRAIL_LEN
+    );
+    this.trail.frustumCulled = false;
+    this.trail.instanceMatrix.setUsage(THREE3.DynamicDrawUsage);
+    for (let i = 0; i < this.trail.count; i++) this.trail.setColorAt(i, this.tmpC.setRGB(0, 0, 0));
+    this.scene.add(this.trail, this.particles.mesh, this.rings.group);
+    Object.keys(POWER_INFO).forEach((k) => {
+      const cv = document.createElement("canvas");
+      cv.width = 256;
+      cv.height = 128;
+      const g = cv.getContext("2d");
+      const base = "#" + new THREE3.Color(POWER_INFO[k].color).getHexString();
+      const grad = g.createLinearGradient(0, 0, 0, 128);
+      grad.addColorStop(0, "#111");
+      grad.addColorStop(0.18, base);
+      grad.addColorStop(0.82, base);
+      grad.addColorStop(1, "#111");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 256, 128);
+      g.font = "900 62px ui-monospace, Menlo, monospace";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      for (const cx of [64, 192]) {
+        g.save();
+        g.translate(cx, 64);
+        g.rotate(Math.PI / 2);
+        g.lineWidth = 8;
+        g.strokeStyle = "rgba(0,0,0,0.75)";
+        g.strokeText(k, 0, 3);
+        g.fillStyle = "#fff";
+        g.fillText(k, 0, 3);
+        g.restore();
+      }
+      const tex = new THREE3.CanvasTexture(cv);
+      tex.colorSpace = THREE3.SRGBColorSpace;
+      tex.anisotropy = 4;
+      this.capsuleMats.set(k, new THREE3.MeshBasicMaterial({ map: tex, color: new THREE3.Color(1.7, 1.7, 1.7) }));
+    });
+    try {
+      this.hi = Number(localStorage.getItem(HI_KEY)) || 0;
+    } catch {
+      this.hi = 0;
+    }
+    this.ui.setHi(this.hi);
+    let savedLevel = 0;
+    try {
+      savedLevel = Number(localStorage.getItem(LEVEL_KEY) ?? 0);
+    } catch {
+    }
+    this.ui.buildLevelSelect(LEVELS, Number.isFinite(savedLevel) ? savedLevel : 0);
+    this.ui.onLevelActivate = (i) => {
+      this.sfx.unlock();
+      this.ui.selectLevel(i);
+      this.startGame(i);
+    };
+    this.ui.btnStart.addEventListener("click", () => {
+      this.sfx.unlock();
+      this.startGame(this.ui.selectedLevel);
+    });
+    this.ui.btnAgain.addEventListener("click", () => {
+      this.sfx.unlock();
+      this.startGame(this.startIndex);
+    });
+    this.ui.btnMenu.addEventListener("click", () => this.toTitle());
+    this.ui.btnPause.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      this.input.requestPause();
+    });
+    this.ui.btnMute.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      this.sfx.unlock();
+      this.input.requestMute();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && this.mode === "playing" && !this.paused) this.setPaused(true);
+    });
+    window.addEventListener("resize", () => this.resize());
+    window.visualViewport?.addEventListener("resize", () => this.resize());
+    this.resize();
+    this.toTitle();
+  }
+  start() {
+    this.last = performance.now();
+    const loop = (now) => {
+      const dt = Math.min((now - this.last) / 1e3, 1 / 20);
+      this.last = now;
+      this.frame(dt);
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+  // ───────────────────────────── flow ─────────────────────────────
+  toTitle() {
+    this.mode = "title";
+    this.demo = true;
+    this.paused = false;
+    this.ui.show("title");
+    this.setLevel(Math.floor(Math.random() * LEVELS.length));
+    this.beginRound();
+  }
+  startGame(index) {
+    document.activeElement?.blur?.();
+    this.input.clearEdges();
+    try {
+      localStorage.setItem(LEVEL_KEY, String(index));
+    } catch {
+    }
+    this.mode = "playing";
+    this.demo = false;
+    this.paused = false;
+    this.score = 0;
+    this.lives = START_LIVES;
+    this.startIndex = index;
+    this.randomCleared = 0;
+    this.ui.show("playing");
+    this.ui.setPaused(false);
+    this.ui.setScore(0);
+    this.ui.setLives(this.lives);
+    this.sfx.start();
+    this.setLevel(index);
+    this.beginRound();
+  }
+  /** Point the game at a level; index -1 generates a fresh random layout. */
+  setLevel(index) {
+    this.levelIndex = index;
+    if (index < 0) {
+      this.level = randomLevel(Math.floor(Math.random() * 16777215));
+      this.stage = Math.min(4 + this.randomCleared, 12);
+    } else {
+      this.level = LEVELS[index];
+      this.stage = index + 1;
+    }
+  }
+  levelLabel() {
+    return this.levelIndex < 0 ? `RANDOM ${this.randomCleared + 1}` : `LEVEL ${this.levelIndex + 1}`;
+  }
+  beginRound() {
+    this.loadLevel(this.level);
+    this.clearBalls();
+    this.clearDrops();
+    this.setPaddleMode("normal");
+    this.paddleW = PADDLE_W;
+    this.paddle.visible = true;
+    const pi = this.level.seed !== void 0 ? this.level.seed % PALETTES.length : this.levelIndex % PALETTES.length;
+    const [a, b] = PALETTES[pi];
+    this.tgtA.set(a);
+    this.tgtB.set(b);
+    this.setPhase("intro");
+    if (!this.demo) {
+      this.ui.setRound(this.levelIndex < 0 ? `RND ${this.randomCleared + 1}` : `${this.levelIndex + 1}/${LEVELS.length}`);
+      this.ui.showBanner(this.levelLabel(), this.level.name);
+    }
+  }
+  enterReady() {
+    this.setPhase("ready");
+    this.readyTimer = 3;
+    this.clearBalls();
+    this.clearDrops();
+    this.setPaddleMode("normal");
+    this.paddle.visible = true;
+    this.paddleSquash = 1;
+    this.spawnBall(true, 0.35);
+    const hint = this.input.lastDevice === "touch" ? "LIFT FINGER TO LAUNCH" : "CLICK OR SPACE TO LAUNCH";
+    this.ui.showBanner(this.levelLabel(), `${this.level.name} \xB7 ${hint}`);
+  }
+  /** Ends the run. victory = all 10 sequential levels cleared. */
+  gameOver(victory = false) {
+    let sub = "";
+    if (victory) {
+      const bonus = this.lives * 5e3;
+      if (bonus > 0) this.addScore(bonus);
+      sub = `ALL ${LEVELS.length} LEVELS CLEARED \xB7 +${bonus} LIFE BONUS`;
+    }
+    this.mode = "gameover";
+    this.setPhase("dying");
+    this.paddle.visible = victory;
+    const newHi = this.score > this.hi;
+    if (newHi) {
+      this.hi = this.score;
+      try {
+        localStorage.setItem(HI_KEY, String(this.hi));
+      } catch {
+      }
+      this.ui.setHi(this.hi);
+    }
+    const reached = this.levelIndex < 0 ? `RANDOM LEVEL ${this.randomCleared + 1}` : this.levelLabel();
+    this.ui.showGameOver(this.score, this.hi, victory ? "THE END" : reached, newHi, victory, sub);
+    this.ui.show("gameover");
+    if (victory) {
+      this.sfx.clear();
+      for (let i = 0; i < 6; i++) {
+        const x = (Math.random() - 0.5) * 11, y = Math.random() * 12 - 4;
+        const col = new THREE3.Color().setHSL(Math.random(), 1, 0.6).multiplyScalar(2);
+        this.particles.emit(x, y, 0, col, 30, { speed: 8, life: 1.4, size: 0.14, gravity: -5 });
+        this.rings.spawn(x, y, 0.3, col, 3, 1);
+      }
+    } else this.sfx.gameOver();
+    this.input.clearEdges();
+  }
+  setPhase(p) {
+    this.phase = p;
+    this.phaseT = 0;
+  }
+  setPaused(p) {
+    if (this.mode !== "playing") return;
+    this.paused = p;
+    this.ui.setPaused(p);
+    if (p) this.ui.showBanner("PAUSED", "P \xB7 ESC \xB7 \u25B6 TO RESUME");
+    else if (this.phase === "ready") this.ui.showBanner(this.levelLabel(), "GET READY");
+    else this.ui.hideBanner();
+  }
+  // ───────────────────────────── level ─────────────────────────────
+  loadLevel(level) {
+    for (const b of this.bricks) {
+      this.scene.remove(b.mesh);
+      b.mat.dispose();
+    }
+    this.bricks = [];
+    this.destructibleLeft = 0;
+    const silverHp = 2 + Math.floor((this.stage - 1) / 4);
+    let maxDelay = 0;
+    for (const d of parseLevel(level)) {
+      const type = BRICK_TYPES[d.ch];
+      const mat = new THREE3.ShaderMaterial({
+        vertexShader: solidVert,
+        fragmentShader: brickFrag,
+        uniforms: {
+          uColor: { value: new THREE3.Color(type.color) },
+          uTime: this.uTime,
+          uFlash: { value: 0 },
+          uMetal: { value: type.metal },
+          uDamage: { value: 0 },
+          uRim: { value: 1 },
+          uGlow: { value: type.kind === "gold" ? 1.15 : 1 },
+          uBall: this.uBall
+        }
+      });
+      const mesh = new THREE3.Mesh(this.brickGeo, mat);
+      const x = colX(d.col), y = rowY(d.row);
+      mesh.position.set(x, y, 8);
+      mesh.scale.setScalar(1e-3);
+      this.scene.add(mesh);
+      const hp = type.kind === "silver" ? silverHp : type.kind === "gold" ? Infinity : 1;
+      const delay = d.row * 0.06 + Math.abs(d.col - 6) * 0.035;
+      maxDelay = Math.max(maxDelay, delay);
+      this.bricks.push({ mesh, mat, type, x, y, row: d.row, hp, maxHp: hp, alive: true, flash: 0, breakT: 0, delay });
+      if (type.kind !== "gold") this.destructibleLeft++;
+    }
+    this.introDur = maxDelay + 0.7;
+  }
+  // ───────────────────────────── entities ─────────────────────────────
+  spawnBall(stuck, offset = 0) {
+    const mesh = new THREE3.Mesh(this.ballGeo, this.ballMat);
+    this.scene.add(mesh);
+    const speed = baseSpeedForStage(this.stage);
+    const ball = {
+      mesh,
+      pos: new THREE3.Vector2(this.paddleX + offset, PADDLE_Y + PADDLE_R + BALL_R + 0.02),
+      vel: new THREE3.Vector2(0, speed),
+      speed,
+      stuck,
+      stuckOffset: offset,
+      trail: []
+    };
+    this.balls.push(ball);
+    return ball;
+  }
+  removeBall(b) {
+    this.scene.remove(b.mesh);
+    const i = this.balls.indexOf(b);
+    if (i >= 0) this.balls.splice(i, 1);
+  }
+  clearBalls() {
+    for (const b of this.balls) this.scene.remove(b.mesh);
+    this.balls = [];
+  }
+  clearDrops() {
+    for (const c of this.capsules) this.scene.remove(c.mesh);
+    for (const l of this.lasers) this.scene.remove(l.mesh);
+    this.capsules = [];
+    this.lasers = [];
+  }
+  launch(b) {
+    if (!b.stuck) return;
+    b.stuck = false;
+    const half = this.paddleW / 2;
+    let rel = clamp(b.stuckOffset / half, -1, 1);
+    if (Math.abs(rel) < 0.05) rel = 0.3;
+    const a = rel * (Math.PI / 3);
+    b.vel.set(Math.sin(a), Math.cos(a)).multiplyScalar(b.speed);
+    if (!this.demo) this.sfx.paddle();
+  }
+  setPaddleMode(m) {
+    if (this.paddleMode === "catch" && m !== "catch") for (const b of this.balls) this.launch(b);
+    this.paddleMode = m;
+    this.paddleTargetW = m === "expand" ? PADDLE_W_EXPANDED : PADDLE_W;
+    const endCol = m === "laser" ? 16742938 : m === "catch" ? 3800938 : m === "expand" ? 2780159 : 16719952;
+    this.endMat.uniforms.uColor.value.set(endCol);
+    this.bodyMat.uniforms.uColor.value.set(m === "catch" ? 10479796 : 11187400);
+  }
+  fixAngle(b) {
+    const minVy = 0.3 * b.speed;
+    if (Math.abs(b.vel.y) < minVy) {
+      const sy = b.vel.y >= 0 ? 1 : -1;
+      b.vel.y = sy * minVy;
+      b.vel.x = Math.sign(b.vel.x || 1) * Math.sqrt(b.speed * b.speed - minVy * minVy);
+    }
+    b.vel.setLength(b.speed);
+  }
+  // ───────────────────────────── frame ─────────────────────────────
+  frame(dt) {
+    this.time += dt;
+    this.uTime.value = this.time;
+    const inp = this.input;
+    if (inp.consumeMute()) {
+      this.sfx.setMuted(!this.sfx.muted);
+      this.ui.setMuted(this.sfx.muted);
+    }
+    const startPressed = inp.consumeStart();
+    const nav = inp.consumeNav();
+    if (this.mode === "title" && nav !== 0) this.ui.stepLevel(nav);
+    if (this.mode === "title" && startPressed) this.startGame(this.ui.selectedLevel);
+    else if (this.mode === "gameover" && startPressed && this.phaseT > 1) this.startGame(this.startIndex);
+    if (inp.consumePause() && this.mode === "playing") this.setPaused(!this.paused);
+    const frozen = this.mode === "playing" && this.paused;
+    if (!frozen) {
+      this.step(dt);
+      this.particles.update(dt);
+      this.rings.update(dt);
+    } else {
+      inp.consumeAction();
+      inp.consumeTouchDX();
+    }
+    this.updateVisuals(dt, frozen);
+    this.updateCamera(dt);
+    const ab = this.aberr;
+    this.post.render(this.scene, this.camera, this.time, 2e-3 + ab * 0.03);
+  }
+  step(dt) {
+    this.phaseT += dt;
+    this.updatePaddle(dt);
+    const action = this.input.consumeAction();
+    switch (this.phase) {
+      case "intro":
+        if (this.phaseT >= this.introDur) {
+          if (this.mode === "gameover") break;
+          if (this.demo) {
+            this.setPhase("live");
+            this.launch(this.spawnBall(true, (Math.random() - 0.5) * 1.4));
+          } else this.enterReady();
+        }
+        break;
+      case "ready":
+        this.readyTimer -= dt;
+        this.updateBalls(dt);
+        if (action || this.readyTimer <= 0) {
+          for (const b of this.balls) this.launch(b);
+          this.setPhase("live");
+          this.ui.hideBanner();
+        }
+        break;
+      case "live":
+        this.updateLive(dt, action);
+        break;
+      case "dying":
+        if (this.mode === "playing" && this.phaseT > 1.6) {
+          this.lives--;
+          this.ui.setLives(this.lives);
+          if (this.lives <= 0) this.gameOver();
+          else this.enterReady();
+        }
+        break;
+      case "cleared":
+        if (this.phaseT > 2.2) {
+          this.advanceLevel();
+        }
+        break;
+    }
+  }
+  updateLive(dt, action) {
+    if (action) {
+      let launched = false;
+      for (const b of this.balls) if (b.stuck) {
+        this.launch(b);
+        launched = true;
+      }
+      if (!launched && this.paddleMode === "laser") this.fireLaser();
+    }
+    this.laserCooldown -= dt;
+    if (!this.demo && this.paddleMode === "laser" && this.input.fireHeld && this.laserCooldown <= 0) this.fireLaser();
+    this.updateBalls(dt);
+    if (this.phase === "live") this.updateLasers(dt);
+    if (this.phase === "live") this.updateCapsules(dt);
+    if (this.phase !== "live") return;
+    if (this.balls.length === 0) {
+      if (this.demo) {
+        this.launch(this.spawnBall(true, (Math.random() - 0.5) * 1.4));
+      } else {
+        this.setPhase("dying");
+        this.explodePaddle();
+      }
+    }
+  }
+  updatePaddle(dt) {
+    const prev = this.paddleX;
+    const inp = this.input;
+    if (this.demo) {
+      const b = this.balls.reduce((best, cur) => !best || cur.pos.y < best.pos.y ? cur : best, null);
+      if (b) {
+        const target = b.pos.x + Math.sin(this.time * 0.9) * this.paddleW * 0.3;
+        const maxStep = 32 * dt;
+        this.paddleX += clamp(target - this.paddleX, -maxStep, maxStep);
+      }
+    } else if (this.mode === "playing" && this.phase !== "dying") {
+      const axis = inp.axis;
+      if (axis !== 0) this.paddleX += axis * KEY_SPEED * dt;
+      else if (inp.lastDevice === "mouse" && inp.mouseX !== null) {
+        const tx = this.screenToWorldX(inp.mouseX);
+        this.paddleX += (tx - this.paddleX) * damp(30, dt);
+      }
+      const dx = inp.consumeTouchDX();
+      if (dx !== 0) this.paddleX += dx * this.worldPerPixel() * 1.35;
+    } else {
+      inp.consumeTouchDX();
+    }
+    this.paddleW += (this.paddleTargetW - this.paddleW) * damp(10, dt);
+    const half = this.paddleW / 2;
+    this.paddleX = clamp(this.paddleX, FIELD_LEFT + half, FIELD_RIGHT - half);
+    this.paddleVel = dt > 0 ? (this.paddleX - prev) / dt : 0;
+  }
+  updateBalls(dt) {
+    const paddleTop = PADDLE_Y + PADDLE_R;
+    for (const b of [...this.balls]) {
+      if (!this.balls.includes(b)) continue;
+      if (b.stuck) {
+        b.pos.set(this.paddleX + b.stuckOffset, paddleTop + BALL_R + 0.02);
+        continue;
+      }
+      const steps = Math.max(1, Math.ceil(b.speed * dt / 0.08));
+      const h = dt / steps;
+      let lost = false;
+      for (let s = 0; s < steps; s++) {
+        b.pos.x += b.vel.x * h;
+        b.pos.y += b.vel.y * h;
+        if (b.pos.x < FIELD_LEFT + BALL_R) {
+          b.pos.x = FIELD_LEFT + BALL_R;
+          b.vel.x = Math.abs(b.vel.x);
+          this.onWall(b);
+        } else if (b.pos.x > FIELD_RIGHT - BALL_R) {
+          b.pos.x = FIELD_RIGHT - BALL_R;
+          b.vel.x = -Math.abs(b.vel.x);
+          this.onWall(b);
+        }
+        if (b.pos.y > FIELD_TOP - BALL_R) {
+          b.pos.y = FIELD_TOP - BALL_R;
+          b.vel.y = -Math.abs(b.vel.y);
+          this.onWall(b);
+        }
+        const half = this.paddleW / 2;
+        if (this.paddle.visible && b.vel.y < 0 && b.pos.y - BALL_R <= paddleTop && b.pos.y > PADDLE_Y - PADDLE_R && Math.abs(b.pos.x - this.paddleX) <= half + BALL_R) {
+          const rel = clamp((b.pos.x - this.paddleX) / half, -1, 1);
+          const a = rel * (Math.PI * 0.36);
+          b.vel.set(Math.sin(a), Math.cos(a)).multiplyScalar(b.speed);
+          b.pos.y = paddleTop + BALL_R;
+          this.paddleSquash = 1;
+          if (this.paddleMode === "catch" && !this.demo) {
+            b.stuck = true;
+            b.stuckOffset = clamp(b.pos.x - this.paddleX, -half * 0.9, half * 0.9);
+          }
+          if (!this.demo) {
+            this.sfx.paddle();
+            this.particles.emit(b.pos.x, paddleTop, 0.2, this.colB, 6, { speed: 4, life: 0.3, size: 0.07, gravity: -4, dirY: 0.6 });
+          }
+          if (b.stuck) break;
+        }
+        if (this.collideBricks(b)) {
+          if (!this.balls.includes(b)) break;
+          this.fixAngle(b);
+        }
+        if (b.pos.y < FIELD_BOTTOM) {
+          lost = true;
+          break;
+        }
+      }
+      if (lost) this.removeBall(b);
+    }
+  }
+  onWall(b) {
+    this.fixAngle(b);
+    if (!this.demo) this.sfx.wall();
+    this.particles.emit(b.pos.x, b.pos.y, 0.1, this.colB, 3, { speed: 3, life: 0.25, size: 0.06, gravity: 0 });
+  }
+  /** Circle vs brick AABBs with axis-snapped normals; at most one brick per sub-step. */
+  collideBricks(b) {
+    for (const br of this.bricks) {
+      if (!br.alive) continue;
+      const dx = b.pos.x - br.x;
+      const dy = b.pos.y - br.y;
+      if (Math.abs(dx) > HW + BALL_R || Math.abs(dy) > HH + BALL_R) continue;
+      const cx = clamp(dx, -HW, HW);
+      const cy = clamp(dy, -HH, HH);
+      const ox = dx - cx, oy = dy - cy;
+      if (ox * ox + oy * oy > BALL_R * BALL_R) continue;
+      let nx, ny;
+      if (ox === 0 && oy === 0) {
+        if (HW - Math.abs(dx) < HH - Math.abs(dy)) {
+          nx = Math.sign(dx) || 1;
+          ny = 0;
+        } else {
+          nx = 0;
+          ny = Math.sign(dy) || 1;
+        }
+      } else if (Math.abs(oy) >= Math.abs(ox)) {
+        nx = 0;
+        ny = Math.sign(oy);
+      } else {
+        nx = Math.sign(ox);
+        ny = 0;
+      }
+      if (ny !== 0) {
+        if (b.vel.y * ny < 0) b.vel.y = -b.vel.y;
+        b.pos.y = br.y + ny * (HH + BALL_R + 1e-3);
+      } else {
+        if (b.vel.x * nx < 0) b.vel.x = -b.vel.x;
+        b.pos.x = br.x + nx * (HW + BALL_R + 1e-3);
+      }
+      this.hitBrick(br, b);
+      return true;
+    }
+    return false;
+  }
+  hitBrick(br, ball) {
+    br.flash = 1;
+    if (br.type.kind === "gold") {
+      if (!this.demo) this.sfx.hard();
+      this.particles.emit(br.x, br.y, 0.3, this.tmpC.set(16765562), 5, { speed: 5, life: 0.3, size: 0.06, gravity: 0 });
+      return;
+    }
+    br.hp--;
+    if (br.hp > 0) {
+      br.mat.uniforms.uDamage.value = 1 - br.hp / br.maxHp + 0.25;
+      if (!this.demo) this.sfx.hard();
+      return;
+    }
+    br.alive = false;
+    br.breakT = 0;
+    this.destructibleLeft--;
+    const col = br.mat.uniforms.uColor.value;
+    this.particles.emit(br.x, br.y, 0, col, 16, { speed: 6, life: 0.9, size: 0.17 });
+    this.particles.emit(br.x, br.y, 0.2, this.tmpC.setRGB(1.5, 1.5, 1.5), 6, { speed: 9, life: 0.3, size: 0.06, gravity: 0 });
+    this.rings.spawn(br.x, br.y, 0.3, col, 1.3);
+    this.shake = Math.min(this.shake + 0.06, 0.4);
+    this.aberr = Math.min(this.aberr + 0.12, 1);
+    this.bgPulse = Math.min(this.bgPulse + 0.15, 1);
+    if (!this.demo) {
+      const pts = br.type.kind === "silver" ? 50 * this.stage : br.type.points;
+      this.addScore(pts);
+      this.sfx.smash(br.row);
+      if (this.balls.length === 1 && this.capsules.length < 2 && br.type.kind === "normal" && Math.random() < 0.15) {
+        this.spawnCapsule(br.x, br.y);
+      }
+    }
+    if (ball) ball.speed = Math.min(ball.speed + 0.07, MAX_BALL_SPEED);
+    if (this.destructibleLeft <= 0) this.roundCleared();
+  }
+  roundCleared() {
+    for (const b of this.balls) {
+      this.particles.emit(b.pos.x, b.pos.y, 0, this.colB, 20, { speed: 7, life: 0.6, size: 0.1, gravity: 0 });
+    }
+    this.clearBalls();
+    this.clearDrops();
+    if (this.demo) {
+      this.setLevel((this.levelIndex + 1) % LEVELS.length);
+      this.beginRound();
+      return;
+    }
+    this.setPhase("cleared");
+    this.sfx.clear();
+    this.bgPulse = 1;
+    const last = this.levelIndex === LEVELS.length - 1;
+    this.ui.showBanner(last ? "FINAL LEVEL CLEAR" : "LEVEL CLEAR", `+${1e3 * this.stage} BONUS`);
+    this.addScore(1e3 * this.stage);
+  }
+  /** Called after the LEVEL CLEAR banner: next level, next random layout, or victory. */
+  advanceLevel() {
+    if (this.levelIndex < 0) {
+      this.randomCleared++;
+      this.setLevel(-1);
+    } else if (this.levelIndex + 1 < LEVELS.length) {
+      this.setLevel(this.levelIndex + 1);
+    } else {
+      this.gameOver(true);
+      return;
+    }
+    this.beginRound();
+  }
+  addScore(n) {
+    this.score += n;
+    this.ui.setScore(this.score);
+    if (this.score > this.hi) this.ui.setHi(this.score);
+  }
+  explodePaddle() {
+    const red = this.tmpC.setRGB(2.5, 0.3, 0.4);
+    this.particles.emit(this.paddleX, PADDLE_Y, 0, red, 40, { speed: 9, life: 1.2, size: 0.18 });
+    this.particles.emit(this.paddleX, PADDLE_Y, 0, this.tmpC.setRGB(2, 2, 2.4), 24, { speed: 12, life: 0.5, size: 0.08, gravity: 0 });
+    this.rings.spawn(this.paddleX, PADDLE_Y, 0.2, new THREE3.Color(1, 0.2, 0.3), 3.5, 0.7);
+    this.paddle.visible = false;
+    this.shake = 0.9;
+    this.aberr = 1;
+    this.clearDrops();
+    this.sfx.lose();
+  }
+  // ─── power-ups ───
+  spawnCapsule(x, y) {
+    const kinds = Object.keys(POWER_INFO);
+    let total = 0;
+    for (const k of kinds) total += POWER_INFO[k].weight;
+    let r = Math.random() * total;
+    let kind = "E";
+    for (const k of kinds) {
+      r -= POWER_INFO[k].weight;
+      if (r <= 0) {
+        kind = k;
+        break;
+      }
+    }
+    const mesh = new THREE3.Mesh(this.capsuleGeo, this.capsuleMats.get(kind));
+    mesh.rotation.z = Math.PI / 2;
+    mesh.position.set(x, y, 0.2);
+    this.scene.add(mesh);
+    this.capsules.push({ mesh, kind, pos: new THREE3.Vector2(x, y) });
+  }
+  updateCapsules(dt) {
+    const half = this.paddleW / 2;
+    for (const c of [...this.capsules]) {
+      c.pos.y -= 3.4 * dt;
+      c.mesh.position.set(c.pos.x, c.pos.y, 0.2);
+      c.mesh.rotation.x += dt * 4;
+      if (this.paddle.visible && Math.abs(c.pos.x - this.paddleX) < half + 0.45 && Math.abs(c.pos.y - PADDLE_Y) < 0.5) {
+        this.applyPower(c.kind);
+        this.scene.remove(c.mesh);
+        this.capsules.splice(this.capsules.indexOf(c), 1);
+      } else if (c.pos.y < FIELD_BOTTOM) {
+        this.scene.remove(c.mesh);
+        this.capsules.splice(this.capsules.indexOf(c), 1);
+      }
+    }
+  }
+  applyPower(kind) {
+    const info = POWER_INFO[kind];
+    const col = new THREE3.Color(info.color);
+    this.addScore(1e3);
+    this.sfx.power();
+    this.rings.spawn(this.paddleX, PADDLE_Y, 0.3, col, 2.5, 0.5);
+    this.particles.emit(this.paddleX, PADDLE_Y + 0.3, 0.2, col.clone().multiplyScalar(2), 18, { speed: 6, life: 0.6, size: 0.09, gravity: -6, dirY: 0.8 });
+    this.flashBanner(info.label);
+    switch (kind) {
+      case "E":
+        this.setPaddleMode("expand");
+        break;
+      case "L":
+        this.setPaddleMode("laser");
+        break;
+      case "C":
+        this.setPaddleMode("catch");
+        break;
+      case "S":
+        for (const b of this.balls) {
+          b.speed = Math.max(baseSpeedForStage(this.stage) * 0.7, 8);
+          b.vel.setLength(b.speed);
+        }
+        break;
+      case "D": {
+        const src = this.balls.find((b) => !b.stuck) ?? this.balls[0];
+        if (!src) break;
+        this.launch(src);
+        for (const ang of [-0.45, 0.45]) {
+          if (this.balls.length >= MAX_BALLS) break;
+          const nb = this.spawnBall(false);
+          nb.pos.copy(src.pos);
+          nb.speed = src.speed;
+          nb.vel.copy(src.vel).rotateAround(new THREE3.Vector2(), ang);
+          this.fixAngle(nb);
+        }
+        break;
+      }
+      case "P":
+        this.lives++;
+        this.ui.setLives(this.lives);
+        break;
+    }
+  }
+  flashBanner(text) {
+    this.ui.showBanner(text, "");
+    this.bannerTimer = 1.1;
+  }
+  fireLaser() {
+    if (this.lasers.length > 8) return;
+    this.laserCooldown = 0.28;
+    const half = this.paddleW / 2 - 0.25;
+    for (const s of [-1, 1]) {
+      const mesh = new THREE3.Mesh(this.laserGeo, this.laserMat);
+      const pos = new THREE3.Vector2(this.paddleX + s * half, PADDLE_Y + 0.4);
+      mesh.position.set(pos.x, pos.y, 0);
+      this.scene.add(mesh);
+      this.lasers.push({ mesh, pos });
+    }
+    this.sfx.laser();
+  }
+  updateLasers(dt) {
+    for (const l of [...this.lasers]) {
+      l.pos.y += 20 * dt;
+      l.mesh.position.set(l.pos.x, l.pos.y, 0);
+      let dead = l.pos.y > FIELD_TOP;
+      if (!dead) {
+        for (const br of this.bricks) {
+          if (br.alive && Math.abs(l.pos.x - br.x) < HW && Math.abs(l.pos.y + 0.3 - br.y) < HH) {
+            this.hitBrick(br, null);
+            dead = true;
+            break;
+          }
+        }
+      }
+      if (dead) {
+        this.particles.emit(l.pos.x, l.pos.y + 0.3, 0.1, this.laserMat.color, 4, { speed: 4, life: 0.2, size: 0.06, gravity: 0 });
+        this.scene.remove(l.mesh);
+        const i = this.lasers.indexOf(l);
+        if (i >= 0) this.lasers.splice(i, 1);
+        if (this.phase !== "live") break;
+      }
+    }
+  }
+  // ───────────────────────────── visuals ─────────────────────────────
+  updateVisuals(dt, frozen) {
+    const d = frozen ? 0 : dt;
+    if (this.bannerTimer > 0 && !frozen) {
+      this.bannerTimer -= dt;
+      if (this.bannerTimer <= 0 && this.phase === "live" && this.mode === "playing") this.ui.hideBanner();
+    }
+    this.colA.lerp(this.tgtA, damp(2, dt));
+    this.colB.lerp(this.tgtB, damp(2, dt));
+    this.stripMat.color.copy(this.colB).multiplyScalar(2.4);
+    this.bgPulse *= Math.exp(-3 * d);
+    this.bgMat.uniforms.uPulse.value = this.bgPulse;
+    this.shake *= Math.exp(-7 * d);
+    this.aberr *= Math.exp(-5 * d);
+    const introT = this.phase === "intro" ? this.phaseT : Infinity;
+    for (const br of this.bricks) {
+      const m = br.mesh;
+      if (br.alive) {
+        const t = clamp((introT - br.delay) / 0.55, 0, 1);
+        const e = easeOutBack(t);
+        m.position.set(br.x, br.y, (1 - t) * 9);
+        m.scale.setScalar(Math.max(1e-3, e));
+        m.rotation.x = (1 - t) * 2.2;
+      } else if (m.visible) {
+        br.breakT += d / 0.18;
+        if (br.breakT >= 1) m.visible = false;
+        else {
+          m.scale.setScalar(1 + br.breakT * 0.5);
+          m.scale.z = 1 - br.breakT;
+          m.position.z = br.breakT * 0.8;
+        }
+      }
+      br.flash *= Math.exp(-14 * d);
+      br.mat.uniforms.uFlash.value = br.alive ? br.flash * 0.8 : 0.6 + br.breakT;
+    }
+    const w = this.paddleW;
+    this.paddle.position.set(this.paddleX, PADDLE_Y, 0);
+    this.paddleBody.scale.set(1, Math.max(0.1, w - 0.5), 1);
+    this.paddleEndL.position.x = -(w / 2 - 0.22);
+    this.paddleEndR.position.x = w / 2 - 0.22;
+    this.paddleStripL.position.x = -(w / 2 - 0.62);
+    this.paddleStripR.position.x = w / 2 - 0.62;
+    this.paddleSquash *= Math.exp(-10 * d);
+    this.paddle.scale.set(1 + this.paddleSquash * 0.06, 1 - this.paddleSquash * 0.25, 1);
+    const targetRoll = clamp(-this.paddleVel * 6e-3, -0.12, 0.12);
+    this.paddle.rotation.z += (targetRoll - this.paddle.rotation.z) * damp(12, dt);
+    this.paddle.rotation.x = Math.sin(this.time * 2) * 0.08;
+    let ti = 0;
+    for (const b of this.balls) {
+      b.mesh.position.set(b.pos.x, b.pos.y, 0);
+      if (!frozen) {
+        b.trail.unshift(new THREE3.Vector3(b.pos.x, b.pos.y, 0));
+        if (b.trail.length > TRAIL_LEN) b.trail.pop();
+      }
+      b.trail.forEach((p, j) => {
+        if (ti >= this.trail.count) return;
+        const f = 1 - j / TRAIL_LEN;
+        const s = BALL_R * (0.25 + 0.75 * f);
+        this.tmpM.makeScale(s, s, s).setPosition(p);
+        this.trail.setMatrixAt(ti, this.tmpM);
+        this.trail.setColorAt(ti, this.tmpC.copy(this.colB).multiplyScalar(f * f * 0.9));
+        ti++;
+      });
+    }
+    for (let i = ti; i < this.trail.count; i++) this.trail.setMatrixAt(i, this.tmpM.makeScale(0, 0, 0));
+    this.trail.instanceMatrix.needsUpdate = true;
+    if (this.trail.instanceColor) this.trail.instanceColor.needsUpdate = true;
+    const lead = this.balls[0];
+    const targetBall = lead ? this.tmpV3.set(lead.pos.x, lead.pos.y, 0.6) : this.tmpV3.set(0, -30, -100);
+    this.uBall.value.lerp(targetBall, lead ? 1 : damp(4, dt));
+  }
+  updateCamera(dt) {
+    const playing = this.mode === "playing";
+    const tYaw = playing ? this.paddleX / FIELD_RIGHT * 0.05 : Math.sin(this.time * 0.22) * 0.32;
+    const tPitch = playing ? 0.3 : 0.42 + Math.sin(this.time * 0.17) * 0.07;
+    this.yaw += (tYaw - this.yaw) * damp(playing ? 3 : 1.2, dt);
+    this.pitch += (tPitch - this.pitch) * damp(playing ? 3 : 1.2, dt);
+    const aspect = this.camera.aspect;
+    const tanV = Math.tan(THREE3.MathUtils.degToRad(this.camera.fov / 2));
+    const halfH = 11.2, halfW = 7.6;
+    let dist = Math.max(halfH / tanV, halfW / (tanV * aspect)) * 1.06;
+    if (!playing) dist *= 1.1;
+    const target = new THREE3.Vector3(0, 0.2, 0);
+    const dir = new THREE3.Vector3(
+      Math.sin(this.yaw) * Math.cos(this.pitch),
+      -Math.sin(this.pitch),
+      Math.cos(this.yaw) * Math.cos(this.pitch)
+    );
+    this.camera.position.copy(target).addScaledVector(dir, dist);
+    if (this.shake > 1e-3) {
+      this.camera.position.x += (Math.random() - 0.5) * this.shake;
+      this.camera.position.y += (Math.random() - 0.5) * this.shake;
+    }
+    this.camera.lookAt(target);
+  }
+  // ───────────────────────────── helpers ─────────────────────────────
+  screenToWorldX(clientX) {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const py = this.tmpV3.set(this.paddleX, PADDLE_Y, 0).project(this.camera).y;
+    const ndc = new THREE3.Vector2((clientX - rect.left) / rect.width * 2 - 1, py);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    this.zPlane.constant = 0;
+    const hit = this.raycaster.ray.intersectPlane(this.zPlane, this.tmpV3);
+    return hit ? hit.x : this.paddleX;
+  }
+  worldPerPixel() {
+    const w = this.renderer.domElement.getBoundingClientRect().width;
+    const a = this.screenToWorldX(w * 0.4);
+    const b = this.screenToWorldX(w * 0.6);
+    return (b - a) / (w * 0.2);
+  }
+  resize() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    this.renderer.setSize(w, h);
+    const pr = this.renderer.getPixelRatio();
+    this.post.setSize(Math.floor(w * pr), Math.floor(h * pr));
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+};
+
+// src/main.ts
+function boot() {
+  const canvas = document.getElementById("c");
+  if (!canvas) return;
+  try {
+    const game = new Game(canvas);
+    game.start();
+  } catch (err) {
+    console.error(err);
+    const el = document.getElementById("err");
+    if (el) {
+      el.textContent = "PRISM BREAKER needs WebGL 2. Try a recent Chrome, Safari, Edge or Firefox.";
+      el.classList.remove("hidden");
+    }
+    document.getElementById("screen-title")?.classList.add("hidden");
+  }
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+else boot();
+
+</script>
+</body>
+</html>

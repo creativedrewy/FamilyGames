@@ -79,3 +79,8 @@ The `docs/` folder is the GitHub Pages site: a landing page that lists the games
 branch's `/docs` folder, the list is served at
 `https://creativedrewy.github.io/FamilyGames/games.json`. Put that address in
 `REMOTE_CATALOG_URL` to have the app read the list from the site.
+
+Each game lives in its own folder, `docs/games/<id>/index.html`, and is served at
+`https://creativedrewy.github.io/FamilyGames/games/<id>/`. To add a game, drop its HTML
+file in a new folder and add an entry to `docs/games.json` (and to
+`app/src/main/assets/games.json`, the list the app falls back to when offline).
