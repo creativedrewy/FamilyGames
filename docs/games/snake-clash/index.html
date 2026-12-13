@@ -511,9 +511,14 @@ cvs.addEventListener('pointerdown', e => {
   input.mouse = false; input.joy = true; input.jx = e.clientX; input.jy = e.clientY; input.jdx = input.jdy = 0;
   joyEl.style.left = e.clientX + 'px'; joyEl.style.top = e.clientY + 'px'; knobEl.style.transform = '';
   if (state === 'play') joyEl.classList.remove('hidden');
+  beginPlay();
 });
 addEventListener('pointermove', e => {
-  if (e.pointerType === 'mouse') { input.mouse = true; input.mx = e.clientX; input.my = e.clientY; return; }
+  if (e.pointerType === 'mouse') {
+    input.mouse = true; input.mx = e.clientX; input.my = e.clientY;
+    if (!started && Math.hypot(input.mx - startMx, input.my - startMy) > 40) beginPlay();
+    return;
+  }
   if (!input.joy) return;
   input.jdx = e.clientX - input.jx; input.jdy = e.clientY - input.jy;
   const l = Math.hypot(input.jdx, input.jdy), k = l > 45 ? 45 / l : 1;
@@ -521,7 +526,8 @@ addEventListener('pointermove', e => {
 });
 const endJoy = e => { if (e.pointerType !== 'mouse') { input.joy = false; joyEl.classList.add('hidden'); } };
 addEventListener('pointerup', endJoy); addEventListener('pointercancel', endJoy);
-addEventListener('keydown', e => { input.keys[e.key] = true; if (e.key.startsWith('Arrow')) { e.preventDefault(); input.mouse = false; } });
+addEventListener('keydown', e => { input.keys[e.key] = true; if (e.key.startsWith('Arrow')) { e.preventDefault(); input.mouse = false; }
+  if (/^(Arrow(Up|Down|Left|Right)|[wasdWASD])$/.test(e.key)) beginPlay(); });
 addEventListener('keyup', e => { input.keys[e.key] = false; });
 
 const camR = new THREE.Vector3(), camF = new THREE.Vector3();
@@ -565,6 +571,13 @@ $('mute').addEventListener('click', e => { e.stopPropagation(); initAudio(); mut
 
 /* ---------------- UI ---------------- */
 let state = 'menu', time = 0, toastT = 0, bestLevel = 0, deathInfo = null;
+// The world holds still (no moving, eating or levelling) until the player actually starts steering.
+let started = false, startMx = 0, startMy = 0, hintTimer = 0;
+function beginPlay() {
+  if (state !== 'play' || started) return;
+  started = true;
+  const h = $('hint'); clearTimeout(hintTimer); hintTimer = setTimeout(() => h.style.opacity = 0, 2500);
+}
 try { bestLevel = +localStorage.getItem('snakeclash_best') || 0; } catch (e) {}
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); toastT = 1.6; }
 
@@ -581,9 +594,10 @@ function startGame() {
   snakes.push(player);
   for (let i = 0; i < NUM_AI; i++) spawnAI(false);
   camX = x; camZ = z;
-  state = 'play';
+  state = 'play'; started = false; startMx = input.mx; startMy = input.my;
   $('menu').classList.add('hidden'); $('over').classList.add('hidden'); $('hud').classList.remove('hidden');
-  const h = $('hint'); h.classList.remove('hidden'); h.style.opacity = 1; setTimeout(() => h.style.opacity = 0, 3500);
+  const h = $('hint'); h.textContent = 'Drag anywhere to start · mouse or arrow keys work too';
+  h.classList.remove('hidden'); h.style.opacity = 1; clearTimeout(hintTimer);
   sfx(440, 0.1, 'square', 0.05, 2);
 }
 $('play').addEventListener('click', startGame);
@@ -603,7 +617,7 @@ function onPlayerDeath(killer, cause) {
   $('overStats').textContent = `Lv${lvl} · ${player.kills} kill${player.kills === 1 ? '' : 's'}`;
   $('overBest').textContent = `Best: Lv${bestLevel}`;
   sfx(330, 0.5, 'sawtooth', 0.05, 0.3);
-  setTimeout(() => { $('over').classList.remove('hidden'); $('hud').classList.add('hidden'); joyEl.classList.add('hidden'); }, 1300);
+  setTimeout(() => { started = false; $('over').classList.remove('hidden'); $('hud').classList.add('hidden'); joyEl.classList.add('hidden'); }, 1300);
 }
 
 function rankOf(s) { let r = 1; for (const o of snakes) if (o.alive && o !== s && o.level > s.level) r++; return r; }
@@ -767,6 +781,12 @@ function updateCamera(dt) {
 /* ---------------- main loop ---------------- */
 function step(dt) {
   time += dt;
+  // before the player starts steering (menu, ready screen, game-over screen) nothing moves, eats or levels up
+  if (started && state !== 'menu') simulate(dt);
+  for (const b of berries) if (b.t < 1) b.t = Math.min(1, b.t + dt * 2.6);
+  if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('show'); }
+}
+function simulate(dt) {
   if (player && player.alive) playerControl();
   for (const s of snakes) {
     if (!s.alive) continue;
@@ -810,13 +830,11 @@ function step(dt) {
       b.x -= dx / d * stp; b.z -= dz / d * stp;
     }
   }
-  for (const b of berries) if (b.t < 1) b.t = Math.min(1, b.t + dt * 2.6);
   spawnNaturalBerries(6);
   // keep AI population up
   let ai = 0; for (const s of snakes) if (!s.isPlayer) ai++;
   respawnT -= dt;
   if (ai < NUM_AI && respawnT <= 0) { spawnAI(false); respawnT = rand(0.6, 2); }
-  if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('show'); }
 }
 let respawnT = 0;
 
@@ -836,7 +854,7 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); shadowSize = 0; });
-window.__game = { step, get snakes() { return snakes; }, get player() { return player; }, startGame, render: () => { updateCamera(0.016); drawBodies(); drawHeadsAndLabels(); drawBerries(); drawParticles(0.016); renderer.render(scene, cam); } };
+window.__game = { step, beginPlay, get started() { return started; }, get state() { return state; }, get snakes() { return snakes; }, get player() { return player; }, startGame, render: () => { updateCamera(0.016); drawBodies(); drawHeadsAndLabels(); drawBerries(); drawParticles(0.016); renderer.render(scene, cam); } };
 })();
 </script>
 </body>
