@@ -14,6 +14,13 @@
       "url": "https://creativedrewy.github.io/FamilyGames/games/marble-groove/",
       "description": "Slide the tiles to build a track for the marble",
       "image": "https://creativedrewy.github.io/FamilyGames/games/marble-groove/cover.jpg"
+    },
+    {
+      "id": "snake-clash",
+      "title": "Snake Clash",
+      "url": "https://creativedrewy.github.io/FamilyGames/games/snake-clash/",
+      "description": "Eat berries to grow and outlast the other snakes",
+      "image": "https://creativedrewy.github.io/FamilyGames/games/snake-clash/cover.jpg"
     }
   ]
 }
