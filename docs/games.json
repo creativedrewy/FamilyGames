@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "games": [
+    {
+      "id": "example",
+      "title": "Example Domain",
+      "url": "https://example.com/",
+      "description": "The simplest possible test page"
+    },
+    {
+      "id": "wikipedia-random",
+      "title": "Random Wikipedia Article",
+      "url": "https://en.m.wikipedia.org/wiki/Special:Random",
+      "description": "A different page every time"
+    },
+    {
+      "id": "2048",
+      "title": "2048",
+      "url": "https://play2048.co/",
+      "description": "A real HTML game, to test touch and saved scores"
+    },
+    {
+      "id": "openstreetmap",
+      "title": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org/",
+      "description": "Pinch, drag and JavaScript-heavy pages"
+    },
+    {
+      "id": "nasa",
+      "title": "NASA",
+      "url": "https://www.nasa.gov/",
+      "description": "A big image-heavy site"
+    }
+  ]
+}

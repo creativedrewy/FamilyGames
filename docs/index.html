@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Launcher</title>
+<style>
+  :root { color-scheme: light dark; --accent: #6750a4; }
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 640px; margin: 0 auto; padding: 32px 20px; line-height: 1.5; }
+  h1 { margin-bottom: 4px; }
+  .sub { opacity: .75; margin-top: 0; }
+  ul { list-style: none; padding: 0; display: grid; gap: 12px; }
+  a.game { display: block; padding: 16px 20px; border-radius: 16px; background: var(--accent); color: #fff; text-decoration: none; }
+  a.game strong { display: block; font-size: 1.1rem; }
+  a.game span { font-size: .9rem; opacity: .9; }
+  code { background: rgba(127,127,127,.15); padding: 2px 6px; border-radius: 6px; }
+  footer { margin-top: 32px; font-size: .9rem; opacity: .75; }
+</style>
+</head>
+<body>
+  <h1>Game Launcher</h1>
+  <p class="sub">The games available in the Android launcher app.</p>
+  <ul id="games"><li>Loading the game list…</li></ul>
+  <footer>
+    The app reads its list from <a href="games.json"><code>games.json</code></a> on this site.
+  </footer>
+<script>
+  fetch('games.json', { cache: 'no-store' })
+    .then(r => r.json())
+    .then(catalog => {
+      const list = document.getElementById('games');
+      list.innerHTML = '';
+      for (const game of catalog.games || []) {
+        if (!/^https?:\/\//.test(game.url)) continue;
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.className = 'game';
+        a.href = game.url;
+        const title = document.createElement('strong');
+        title.textContent = game.title;
+        a.appendChild(title);
+        if (game.description) {
+          const d = document.createElement('span');
+          d.textContent = game.description;
+          a.appendChild(d);
+        }
+        li.appendChild(a);
+        list.appendChild(li);
+      }
+      if (!list.children.length) list.innerHTML = '<li>No games yet.</li>';
+    })
+    .catch(() => { document.getElementById('games').innerHTML = '<li>Couldn\'t load games.json.</li>'; });
+</script>
+</body>
+</html>

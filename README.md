@@ -1,0 +1,81 @@
+# Game Launcher (prototype)
+
+An Android app that shows a list of buttons, one per game, and opens the chosen
+game's web page full screen in an in-app WebView. The list comes from a JSON file,
+so new HTML games can be added without changing the app.
+
+## Open and run it
+
+1. In Android Studio, choose **File > Open** and pick this folder (the one with `settings.gradle.kts`).
+2. Let Gradle sync. Android Studio downloads the Gradle wrapper, the Android plugin and the libraries.
+   If it offers to upgrade the Android Gradle Plugin or libraries, that's safe to accept.
+3. Pick a phone or emulator and press **Run**.
+
+From a terminal with the Android SDK installed: `./gradlew assembleDebug`
+(the APK lands in `app/build/outputs/apk/debug/`).
+
+## Change the game list
+
+- **Bundled list:** edit `app/src/main/assets/games.json`.
+- **Remote list (later):** set `REMOTE_CATALOG_URL` in
+  `app/src/main/java/com/example/gamelauncher/data/CatalogConfig.kt` to the raw URL of the
+  JSON your games repository publishes (for example a GitHub "raw" link). The app fetches it
+  at launch and falls back to the bundled file if the request fails.
+
+### JSON format
+
+```json
+{
+  "version": 1,
+  "games": [
+    {
+      "id": "2048",
+      "title": "2048",
+      "url": "https://play2048.co/",
+      "description": "Optional line shown under the title"
+    }
+  ]
+}
+```
+
+- `id`: unique, stable id for the game.
+- `title`: text on the button.
+- `url`: the page to open (`http` or `https`; other entries are skipped).
+- `description`: optional subtitle.
+
+Extra fields are ignored, so you can add things like `thumbnail` or `orientation` to the JSON
+before the app uses them.
+
+## How it behaves
+
+- Home screen: a scrolling list of full-width buttons built from the JSON, with a loading
+  spinner and a "Try again" button if the list can't be read.
+- Game screen: full-screen WebView with JavaScript and localStorage (DOM storage) on, audio
+  allowed to start without a tap, and the status and navigation bars hidden (swipe from an edge to show them).
+- Links inside a game stay in the WebView. `mailto:`, `tel:` and similar links open in the matching app.
+- Back goes back through the page's own history first, then returns to the list.
+- Rotating the phone doesn't reload the game.
+- In debug builds you can inspect a game from desktop Chrome at `chrome://inspect`.
+
+## Stack
+
+Kotlin 2.0.21, Jetpack Compose (BOM 2024.12.01, Material 3), Navigation Compose 2.8.5 with
+type-safe routes, kotlinx.serialization 1.7.3, Android Gradle Plugin 8.7.3, Gradle 8.11.1.
+minSdk 24 (Android 7.0), targetSdk and compileSdk 35. Package `com.example.gamelauncher`
+(change `applicationId` and `namespace` in `app/build.gradle.kts` before publishing).
+
+## Code map
+
+- `MainActivity.kt`: sets up the theme and navigation.
+- `AppNavHost.kt`: the two screens and their routes.
+- `data/`: the JSON models, where the list comes from, and the loader.
+- `ui/home/`: the button list and its ViewModel.
+- `ui/game/GameScreen.kt`: the WebView screen.
+
+## GitHub Pages
+
+The `docs/` folder is the GitHub Pages site: a landing page that lists the games, and
+`docs/games.json`, the same format the app reads. With Pages set to deploy from the `main`
+branch's `/docs` folder, the list is served at
+`https://creativedrewy.github.io/FamilyGames/games.json`. Put that address in
+`REMOTE_CATALOG_URL` to have the app read the list from the site.
