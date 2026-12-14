@@ -14,6 +14,19 @@ so new HTML games can be added without changing the app.
 From a terminal with the Android SDK installed: `./gradlew assembleDebug`
 (the APK lands in `app/build/outputs/apk/debug/`).
 
+### Signed release build
+
+The release APK is signed with a key made just for this app (it is not used for any app store). The keystore and its passwords are kept out of this repo. To sign, either put `keystore.properties` in the project root or set `FAMILYGAMES_KEYSTORE_PROPERTIES` to its path. The file holds:
+
+```
+storeFile=/path/to/familygames-release.jks
+storePassword=...
+keyAlias=familygames
+keyPassword=...
+```
+
+Then run `./gradlew assembleRelease`. The APK lands in `app/build/outputs/apk/release/`. Keep the keystore safe: phones only accept an update that is signed with the same key.
+
 ## Change the game list
 
 - **Live list:** edit `docs/games.json` and push. The app fetches it from

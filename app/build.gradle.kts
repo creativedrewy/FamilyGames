@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -13,12 +15,35 @@ android {
         applicationId = "com.example.gamelauncher"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
+    }
+
+    // Release signing. The keystore and its passwords are never committed.
+    // Point FAMILYGAMES_KEYSTORE_PROPERTIES at a properties file, or put
+    // keystore.properties in the project root (it is gitignored). The file
+    // holds storeFile, storePassword, keyAlias and keyPassword.
+    // Without it, the release build is left unsigned.
+    val signingProps = Properties().apply {
+        val path = System.getenv("FAMILYGAMES_KEYSTORE_PROPERTIES")
+            ?: rootProject.file("keystore.properties").path
+        val f = file(path)
+        if (f.exists()) f.inputStream().use { load(it) }
+    }
+    signingConfigs {
+        if (signingProps.getProperty("storeFile") != null) {
+            create("release") {
+                storeFile = file(signingProps.getProperty("storeFile"))
+                storePassword = signingProps.getProperty("storePassword")
+                keyAlias = signingProps.getProperty("keyAlias")
+                keyPassword = signingProps.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
